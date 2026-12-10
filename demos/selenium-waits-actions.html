@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient Waiter vs Impatient Robot Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1><code>WebDriverWait</code> (Patient 500ms Polling Robot) vs Instant Crash</h1>
+      <p>Set how slow the server is to show the Pay Button (e.g. <code>2000ms</code>) and compare the Impatient Robot (no wait) against Patient <code>WebDriverWait</code>!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Robot:</label>
+        <select id="mode">
+          <option value="explicit">Patient WebDriverWait (polls every 500ms, max 5s)</option>
+          <option value="nowait">Impatient Robot (No Wait -> crashes at 0ms!)</option>
+        </select>
+        <label>Button appears after (ms):</label>
+        <input id="delayIn" type="number" step="500" min="500" max="6500" value="2000" style="width:88px">
+        <button id="btnRun" class="primary">🎬 Run Test</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1200">0.7x</option><option value="850" selected>1x</option><option value="450">1.8x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Stage</span><span id="clockBadge" class="pill amber">0 ms</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>WaitDemo.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+    const clockBadge = document.getElementById('clockBadge');
+
+    function draw(t, ready, fail, msg) {
+      return C.svg(`
+        ${C.bubble(180, 14, msg, 400, fail ? '#fee2e2' : (ready ? '#dcfce7' : '#fef9c3'))}
+        ${C.robot(135, 145, 'Selenium Bot', fail ? '#fca5a5' : (ready ? '#4ade80' : '#60a5fa'), true, fail ? 'err' : 'ok')}
+        ${C.arrow(200, 168, 435, 168, `t = ${t}ms`, true, fail ? '#dc2626' : (ready ? '#16a34a' : '#d97706'))}
+        ${C.box(445, 95, 270, 145, 'Web Page DOM', ready ? '[ Pay Now Button ] READY!' : 'Loading spinner...', ready ? '#dcfce7' : '#f1f5f9', ready ? '#16a34a' : '#94a3b8', ready)}
+      `, 290);
+    }
+
+    function buildSteps() {
+      const mode = document.getElementById('mode').value;
+      const delay = parseInt(document.getElementById('delayIn').value, 10) || 2000;
+      if (mode === 'nowait') {
+        return {
+          lines: ['driver.get("/checkout");', 'driver.findElement(By.id("pay")).click();'],
+          steps: [
+            { ln: 1, t: 0, ready: false, fail: false, text: `Page opens at 0ms. Button is still loading (${delay}ms needed).`, svg: draw(0, false, false, 'Page opened! Spinner is spinning...') },
+            { ln: 2, t: 0, ready: false, fail: true, err: [2], con: ['<span class="e">NoSuchElementException at 0ms!</span>'], text: `<b>CRASH!</b> Impatient Robot checked at 0ms, didn't wait at all, and threw <code>NoSuchElementException</code>!`, svg: draw(0, false, true, 'Button missing at 0ms! CRASH!') }
+          ]
+        };
+      }
+      const lines = [
+        'WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));',
+        'WebElement btn = wait.until(ExpectedConditions.elementToBeClickable(By.id("pay")));',
+        'btn.click();'
+      ];
+      const steps = [];
+      for (let t = 0; t <= 5000; t += 500) {
+        const ready = t >= delay;
+        if (ready) {
+          steps.push({ ln: 2, t, ready: true, fail: false, ok: [2], con: [`[${t}ms] Found & clickable!`], text: `At <b>${t}ms</b>, Patient Robot polls and sees the button! Moves on immediately without wasting the remaining ${5000 - t}ms!`, svg: draw(t, true, false, `Found at ${t}ms! No time wasted!`) });
+          steps.push({ ln: 3, t, ready: true, fail: false, ok: [3], con: [`[${t}ms] Found!`, '<span class="p">btn.click() PASSED!</span>'], text: `<b>Clicked!</b> Explicit wait keeps tests fast and rock-solid.`, svg: draw(t, true, false, 'Clicked Pay Now! PASS!') });
+          break;
+        } else {
+          steps.push({ ln: 2, t, ready: false, fail: false, con: [`[${t}ms] Not ready yet -> sleeping 500ms...`], text: `At <b>${t}ms</b>, button isn't ready yet (needs ${delay}ms). Patient Robot waits 500ms and checks again!`, svg: draw(t, false, false, `${t}ms: Not yet... retry in 500ms!`) });
+        }
+      }
+      if (delay > 5000) {
+        steps.push({ ln: 2, t: 5000, ready: false, fail: true, err: [2], con: ['<span class="e">TimeoutException after 5s!</span>'], text: `5000ms limit reached! Button still missing, so Robot throws <code>TimeoutException</code>.`, svg: draw(5000, false, true, '5000ms limit hit -> TimeoutException!') });
+      }
+      return { lines, steps };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+        clockBadge.textContent = `${s.t} ms`;
+        clockBadge.className = 'pill ' + (s.fail ? 'red' : (s.ready ? 'green' : 'amber'));
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('mode').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

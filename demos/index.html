@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>All 263 Topic Cartoon Animations · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+  <style>
+    .search-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .search-row input { flex: 1; min-width: 220px; padding: 10px 14px; font-size: 14px; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-pills button.active { background: var(--blue); color: #fff; }
+    .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 11px; }
+    .lab-card {
+      background: #fff; border: 2px solid var(--border); border-radius: 12px; padding: 12px 14px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+      box-shadow: 0 3px 0 #cbd5e1; transition: transform 0.12s;
+    }
+    .lab-card:hover { transform: translateY(-2px); background: #f8fafc; text-decoration: none; }
+    .lab-card h3 { margin: 5px 0 0; font-size: 14.5px; color: var(--ink); }
+    .lab-card p { margin: 3px 0 0; font-size: 12.2px; color: var(--muted); font-weight: 500; }
+    .lab-cta { font-size: 12px; font-weight: 800; color: var(--blue); }
+  </style>
+</head>
+<body>
+  <div id="topbar" class="topbar">
+    <div class="topbar-left">
+      <a class="nav-pill" href="../book.html">📖 Back to Book v3</a>
+      <span id="totalBadge" class="badge-month">All Topic Cartoons</span>
+    </div>
+    <div class="topbar-left">
+      <a class="nav-pill" href="selenium-locators.html">🔍 Live CSS/XPath Playground</a>
+      <a class="nav-pill" href="java-overriding.html">🚗 Overriding Remote Lab</a>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Every Single Topic Cartoon Animation (Whole Book v3)</h1>
+      <p>Every lesson and sub-topic from Week 0 through Week 26 has its own interactive cartoon animation. Search any topic below or click the <b>🎬 Watch Cartoon</b> button directly inside the book!</p>
+    </div>
+
+    <div class="search-row">
+      <input id="q" type="text" placeholder="Search any topic (e.g. for loop, array, overriding, hashmap, xpath, threadlocal, join, git)...">
+      <div class="filter-pills" id="filters">
+        <button class="active" data-m="ALL">All</button>
+        <button data-m="Before You Start">Intro</button>
+        <button data-m="Month 1 · Week 1">M1 W1</button>
+        <button data-m="Month 1 · Week 2">M1 W2</button>
+        <button data-m="Month 1 · Week 3">M1 W3</button>
+        <button data-m="Month 1 · Week 4">M1 W4</button>
+        <button data-m="Month 2">Month 2 · Selenium</button>
+        <button data-m="Month 3">Month 3 · Framework</button>
+        <button data-m="Month 4">Month 4 · API &amp; SQL</button>
+        <button data-m="Month 5">Month 5 · DevOps &amp; PW</button>
+        <button data-m="Month 6">Month 6 · BDD &amp; AI</button>
+      </div>
+    </div>
+
+    <div id="grid" class="lab-grid"></div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script src="topic-engine.js"></script>
+  <script src="topics-m0.js"></script>
+  <script src="topics-m1w1.js"></script>
+  <script src="topics-m1w2.js"></script>
+  <script src="topics-m1w3.js"></script>
+  <script src="topics-m1w3z-car.js"></script>
+  <script src="topics-m1w3zz-oop2.js"></script>
+  <script src="topics-m1w4.js"></script>
+  <script src="topics-m2.js"></script>
+  <script src="topics-m3.js"></script>
+  <script src="topics-m4.js"></script>
+  <script src="topics-m5.js"></script>
+  <script src="topics-m6.js"></script>
+  <script>
+    const qEl = document.getElementById('q');
+    const grid = document.getElementById('grid');
+    document.getElementById('totalBadge').textContent = (window.TOPICS || []).length + ' Topic Cartoons';
+    let activeMonth = 'ALL';
+
+    function render() {
+      const q = qEl.value.trim().toLowerCase();
+      const items = (window.TOPICS || []).filter(t => {
+        const mOk = activeMonth === 'ALL' || t.month.startsWith(activeMonth);
+        const qOk = !q || (t.title + ' ' + t.month + ' ' + (t.subtitle || '')).toLowerCase().includes(q);
+        return mOk && qOk;
+      });
+      grid.innerHTML = items.map(t => `
+        <a class="lab-card" href="t/${t.slug}.html">
+          <div>
+            <span class="pill blue">${LabKit.esc(t.month)}</span>
+            <h3>${LabKit.esc(t.title)}</h3>
+            <p>${LabKit.esc(t.subtitle || '')}</p>
+          </div>
+          <div class="lab-cta">🎬 Watch &amp; Play Cartoon →</div>
+        </a>
+      `).join('') || '<p>No matching topic found.</p>';
+    }
+    qEl.addEventListener('input', render);
+    document.getElementById('filters').addEventListener('click', e => {
+      if (e.target.tagName !== 'BUTTON') return;
+      document.querySelectorAll('#filters button').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      activeMonth = e.target.dataset.m;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

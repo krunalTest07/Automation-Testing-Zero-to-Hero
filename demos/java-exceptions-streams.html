@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Safety Net (Exceptions) &amp; Stream Conveyor · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Safety Net (<code>try / catch / finally</code>) &amp; Stream Factory Belt</h1>
+      <p>Watch a falling error land safely inside the <code>catch</code> Safety Net (and notice the Cleanup Crew <code>finally</code> ALWAYS sweeps!), or push prices down a Stream factory belt!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Cartoon:</label>
+        <select id="mode">
+          <option value="stream">Stream Factory Conveyor (map -> filter -> sorted)</option>
+          <option value="ex_bad">Falling Crash! ("12a" -> Safety Net catches it)</option>
+          <option value="ex_ok">Smooth Walk ("29.99" -> finally still runs!)</option>
+        </select>
+        <label id="minLbl">Min $:</label><input id="minIn" type="number" value="15" style="width:72px">
+        <button id="btnRun" class="primary">🎬 Play Story</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Stage</span><span class="pill amber">Safety Net / Belt</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>Code</span><span class="pill blue">Java</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const mode = document.getElementById('mode').value;
+      const minP = parseFloat(document.getElementById('minIn').value) || 15;
+      document.getElementById('minLbl').style.display = mode === 'stream' ? '' : 'none';
+      document.getElementById('minIn').style.display = mode === 'stream' ? '' : 'none';
+
+      if (mode === 'stream') {
+        const raw = ['$29.99', '$9.99', '$49.99', '$7.99', '$15.99'];
+        const nums = raw.map(s => parseFloat(s.slice(1)));
+        const kept = nums.filter(p => p > minP);
+        const sorted = [...kept].sort((a, b) => a - b);
+        const lines = [
+          'List<String> raw = List.of("$29.99","$9.99","$49.99","$7.99","$15.99");',
+          'List<Double> out = raw.stream()',
+          '    .map(s -> Double.parseDouble(s.replace("$", "")))',
+          `    .filter(p -> p > ${minP})`,
+          '    .sorted()',
+          '    .toList();'
+        ];
+        const drawBelt = (items, gate, msg) => C.svg(`
+          ${C.bubble(180, 14, msg, 400, '#fef9c3')}
+          <rect x="35" y="135" width="690" height="44" rx="22" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.8"/>
+          ${items.map((it, i) => `<g class="c-pop"><rect x="${55+i*130}" y="102" width="102" height="36" rx="8" fill="#dbeafe" stroke="#1e293b" stroke-width="2.2"/><text x="${106+i*130}" y="125" text-anchor="middle" font-size="13" font-weight="800">${it}</text></g>`).join('')}
+          ${C.box(55, 210, 145, 68, '1. .map()', 'Strip "$" -> num', gate===1?'#fef3c7':'#fff', '#2563eb', gate===1)}
+          ${C.box(225, 210, 155, 68, `2. .filter(>${minP})`, 'Bouncer Gate', gate===2?'#fef3c7':'#fff', '#d97706', gate===2)}
+          ${C.box(405, 210, 145, 68, '3. .sorted()', 'Line up low->high', gate===3?'#fef3c7':'#fff', '#7c3aed', gate===3)}
+          ${C.box(575, 210, 145, 68, '4. .toList()', 'Pack New Box!', gate===4?'#dcfce7':'#fff', '#16a34a', gate===4)}
+        `, 305);
+        return {
+          lines,
+          steps: [
+            { ln: 1, text: `5 price tags ride onto the factory conveyor belt.`, svg: drawBelt(raw, 0, 'Original raw list enters the belt!') },
+            { ln: 3, text: `Station 1 (<code>.map</code>) peels off <code>"$"</code> turning text into real numbers.`, svg: drawBelt(nums, 1, 'Peeled "$" off every price!') },
+            { ln: 4, text: `Station 2 (<code>.filter</code>) drops any item ≤ ${minP} off the belt!`, svg: drawBelt(kept, 2, `Kept ${kept.length} items > ${minP}!`) },
+            { ln: 5, text: `Station 3 (<code>.sorted</code>) lines them up smallest to largest.`, svg: drawBelt(sorted, 3, 'Sorted smallest to largest!') },
+            { ln: 6, ok: [6], con: [`<span class="p">[${sorted.join(', ')}]</span>`], text: `Station 4 (<code>.toList</code>) packs the final result into a brand-new List!`, svg: drawBelt(sorted, 4, 'Packed into final List!') }
+          ]
+        };
+      }
+
+      const bad = mode === 'ex_bad';
+      const lines = [
+        'try {',
+        `    double p = Double.parseDouble("${bad?'12a':'29.99'}");`,
+        '} catch (NumberFormatException e) {',
+        '    System.out.println("Caught safely!");',
+        '} finally {',
+        '    System.out.println("Cleanup Crew ALWAYS sweeps!");',
+        '}'
+      ];
+      const drawNet = (state, msg, bBg) => C.svg(`
+        ${C.bubble(180, 14, msg, 400, bBg)}
+        ${C.box(40, 100, 190, 90, 'try Tightrope', bad&&state>=1?'SNAP! "12a" fell!':'Walking across...', bad&&state>=1?'#fee2e2':'#dbeafe', bad&&state>=1?'#dc2626':'#2563eb', state===0)}
+        ${C.box(275, 195, 210, 80, 'catch Safety Net', state===1&&bad?'CAUGHT SAFELY!':'Standing by', state===1&&bad?'#fef3c7':'#f1f5f9', '#d97706', state===1&&bad)}
+        ${C.person(625, 145, 'finally Crew', '#16a34a', 'happy', state===2)}
+        ${state===1&&bad ? C.arrow(235, 150, 290, 195, 'falls!', true, '#dc2626') : ''}
+      `, 305);
+
+      return bad ? {
+        lines,
+        steps: [
+          { ln: 2, text: `Tightrope walker tries to turn <code>"12a"</code> into a number—<code>'a'</code> isn't a digit!`, svg: drawNet(0, 'Trying to parse "12a"...', '#fef9c3') },
+          { ln: 4, err: [2], con: ['<span class="e">Caught safely!</span>'], text: `<b>SNAP!</b> Instead of crashing the whole app, the <b>catch Safety Net</b> catches the fall!`, svg: drawNet(1, 'Safety Net caught the crash!', '#fef3c7') },
+          { ln: 6, ok: [6], con: ['<span class="e">Caught safely!</span>', '<span class="p">Cleanup Crew ALWAYS sweeps!</span>'], text: `The <code>finally</code> Cleanup Crew ALWAYS sweeps up (closes browser/files) whether there was an error or not!`, svg: drawNet(2, 'finally Crew ALWAYS runs!', '#dcfce7') }
+        ]
+      } : {
+        lines,
+        steps: [
+          { ln: 2, ok: [2], text: `<code>"29.99"</code> walks cleanly across the <code>try</code> tightrope—zero errors!`, svg: drawNet(0, 'Parsed 29.99 cleanly! Net unused.', '#dcfce7') },
+          { ln: 6, ok: [6], con: ['<span class="p">Cleanup Crew ALWAYS sweeps!</span>'], text: `Even with NO error, the <code>finally</code> Cleanup Crew STILL sweeps up!`, svg: drawNet(2, 'finally Crew STILL runs!', '#dcfce7') }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('mode').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

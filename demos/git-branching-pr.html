@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git Snapshots Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Git Team Flow: Desk → Staging Tray → Photo Album → GitHub Cloud</h1>
+      <p>Type a branch name and watch how your code moves safely from your desk to a teammate-reviewed Pull Request on GitHub.</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Branch:</label><input id="brName" type="text" value="feat/login" maxlength="18" style="width:140px">
+        <button id="btnRun" class="primary">🎬 Play Git Flow</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Git Journey</span><span class="pill amber">Local → Cloud</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>Terminal Commands</span><span class="pill blue">Git</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const br = document.getElementById('brName').value.trim() || 'feat/login';
+      const lines = [
+        `git switch -c ${br}`,
+        '# write LoginTest.java',
+        'git add .',
+        'git commit -m "Add login test"',
+        `git push -u origin ${br}`,
+        '# Pull Request -> Merge to main!'
+      ];
+      const draw = (idx, z, msg) => C.svg(`
+        ${C.bubble(175, 14, msg, 410, idx===4?'#dcfce7':'#fef9c3')}
+        ${C.box(25, 105, 155, 105, '1. Desk (Work)', z[0], idx===0?'#fef3c7':'#fff', '#2563eb', idx===0)}
+        ${C.arrow(185, 157, 215, 157, 'add', idx===1, '#d97706')}
+        ${C.box(220, 105, 155, 105, '2. Staging Tray', z[1], idx===1?'#dcfce7':'#fff', '#d97706', idx===1)}
+        ${C.arrow(380, 157, 410, 157, 'commit', idx===2, '#16a34a')}
+        ${C.box(415, 105, 155, 105, '3. Local Album', z[2], idx===2?'#dbeafe':'#fff', '#7c3aed', idx===2)}
+        ${C.arrow(575, 157, 605, 157, 'push', idx>=3, '#2563eb')}
+        ${C.server(665, 152, z[3], idx===4?'#4ade80':'#818cf8', idx>=3)}
+      `, 280);
+
+      return {
+        lines,
+        steps: [
+          { ln: 1, text: `Create a safe side-branch <code>${br}</code> and write <code>LoginTest.java</code> on your Desk.`, svg: draw(0, ['LoginTest.java', 'Empty', br + ': v1', 'GitHub'], `Working on branch ${br}!`) },
+          { ln: 3, text: `<code>git add .</code> places your edited files onto the <b>Staging Tray</b> ready for the camera!`, svg: draw(1, ['Clean', 'LoginTest.java ✓', br + ': v1', 'GitHub'], 'Staged and ready for snapshot!') },
+          { ln: 4, con: [`[${br}] Add login test`], text: `<code>git commit</code> takes a permanent snapshot (<code>v2</code>) into your <b>Local Photo Album</b>!`, svg: draw(2, ['Clean', 'Empty', br + ': v1 -> v2', 'GitHub'], 'Snapshot v2 saved locally!') },
+          { ln: 5, con: [`Pushed ${br} -> GitHub`], text: `<code>git push</code> uploads branch <code>${br}</code> up to the <b>GitHub Cloud</b>.`, svg: draw(3, ['Clean', 'Empty', 'Synced', br + ' on Cloud'], 'Uploaded to GitHub Cloud!') },
+          { ln: 6, ok: [6], con: ['<span class="p">PR Merged into main!</span>'], text: `Teammate reviews your Pull Request, CI passes, and your work merges safely into <code>main</code>!`, svg: draw(4, ['Clean', 'Empty', 'Synced', 'MERGED!'], 'PR Approved & Merged into main!') }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TestNG Stage Play &amp; SoftAssert Clipboard · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>TestNG Stage Play (Lifecycle Order) &amp; the <code>SoftAssert</code> Clipboard</h1>
+      <p>Watch TestNG actors walk onto the theater stage in exact order—and see how <code>SoftAssert</code> writes bugs on a Clipboard instead of stopping the show early!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Assert Style:</label>
+        <select id="assertMode">
+          <option value="hard">Hard Assert (Stops Show Immediately!)</option>
+          <option value="soft">SoftAssert Clipboard (Checks Everything -> assertAll)</option>
+        </select>
+        <button id="btnRun" class="primary">🎬 Raise Curtain</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="950" selected>1x</option><option value="550">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Theater Stage</span><span class="pill amber">Annotations</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>LoginTest.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const soft = document.getElementById('assertMode').value === 'soft';
+      const lines = soft ? [
+        '@BeforeSuite  void startReport() {}',
+        '@BeforeMethod void openChrome() {}',
+        '@Test void checkHome() {',
+        '  SoftAssert sa = new SoftAssert();',
+        '  sa.assertEquals(title, "Wrong"); // fails',
+        '  sa.assertTrue(cartVisible);      // STILL checks!',
+        '  sa.assertAll();                  // fail here',
+        '}',
+        '@AfterMethod  void closeChrome() {}',
+        '@AfterSuite   void saveReport() {}'
+      ] : [
+        '@BeforeSuite  void startReport() {}',
+        '@BeforeMethod void openChrome() {}',
+        '@Test void checkHome() {',
+        '  Assert.assertEquals(title, "Wrong"); // stops!',
+        '  Assert.assertTrue(cartVisible);      // skipped',
+        '}',
+        '@AfterMethod  void closeChrome() {}',
+        '@AfterSuite   void saveReport() {}'
+      ];
+
+      const draw = (idx, note, clip, bad) => C.svg(`
+        ${C.bubble(180, 14, note, 400, bad ? '#fee2e2' : '#fef9c3')}
+        ${['@BeforeSuite','@BeforeMethod','@Test','@AfterMethod','@AfterSuite'].map((a, i) =>
+          C.box(25 + i*144, 105, 134, 80, a, i===idx?'ON STAGE':(i<idx?'Done':'Waiting'), i===idx?(bad?'#fee2e2':'#fef3c7'):(i<idx?'#dcfce7':'#f1f5f9'), i===idx?(bad?'#dc2626':'#d97706'):'#1e293b', i===idx)
+        ).join('')}
+        ${C.box(220, 215, 320, 78, soft?'SoftAssert Clipboard':'Hard Assert Mode', clip, bad?'#fee2e2':'#dbeafe', bad?'#dc2626':'#2563eb', true)}
+      `, 315);
+
+      return {
+        lines,
+        steps: [
+          { ln: 1, text: `<b>Act 1:</b> <code>@BeforeSuite</code> sets up the stage (ExtentReports) once before everything.`, svg: draw(0, 'Opening ExtentReport once!', 'Empty', false) },
+          { ln: 2, text: `<b>Act 2:</b> <code>@BeforeMethod</code> opens a clean Chrome browser right before <code>@Test</code>.`, svg: draw(1, 'Fresh Chrome opened!', 'Ready', false) },
+          soft
+            ? { ln: 5, text: `First check fails, so <code>SoftAssert</code> writes "title mismatch" on the Clipboard and keeps going!`, svg: draw(2, 'Wrote fail #1 on Clipboard, continuing!', '1 failure noted...', false) }
+            : { ln: 4, err: [4], text: `<b>Hard Assert blows the whistle!</b> Line 5 is skipped and <code>@Test</code> stops immediately!`, svg: draw(2, 'STOP! Hard Assert halted @Test!', 'Stopped at line 4!', true) },
+          ...(soft ? [
+            { ln: 6, text: `Second check STILL runs! You see all broken elements on the page in one run.`, svg: draw(2, 'Still checking cartVisible!', '1 fail noted, check #2 passed', false) },
+            { ln: 7, err: [7], text: `<code>sa.assertAll()</code> reads the Clipboard and fails the test cleanly (never forget <code>assertAll()</code>!).`, svg: draw(2, 'assertAll() reports all failures!', '1 failure reported!', true) }
+          ] : []),
+          { ln: soft?9:7, text: `Even though <code>@Test</code> failed, <code>@AfterMethod</code> ALWAYS takes a screenshot &amp; closes Chrome!`, svg: draw(3, 'Cleanup Crew ALWAYS closes Chrome!', 'Browser closed', false) },
+          { ln: soft?10:8, ok: [soft?10:8], con: ['<span class="e">checkHome: FAIL</span>', '<span class="p">AfterMethod &amp; AfterSuite ran cleanly!</span>'], text: `<b>Finale:</b> <code>@AfterSuite</code> saves the HTML report.`, svg: draw(4, 'Curtain call! Report saved!', 'Done!', false) }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('assertMode').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

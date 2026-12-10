@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cartoon Topic Animation</title>
+  <link rel="stylesheet" href="../lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero"><h1 id="tTitle"></h1><p id="tSub"></p></div>
+    <div class="controls-bar">
+      <div id="inputsArea" class="input-group"></div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev" title="Previous scene (←)">⏮ Prev</button>
+        <button id="btnPlay" class="primary" title="Play / pause (Space)">▶ Play</button>
+        <button id="btnNext" title="Next scene (→)">⏭ Next</button>
+        <button id="btnReset" title="Restart (R)">↺ Reset</button>
+        <button id="btnVoice" title="Read each scene aloud">🔈 Voice off</button>
+        <select id="speedSel" title="Speed"><option value="1500">Slow</option><option value="1000" selected>Normal</option><option value="650">Fast</option></select>
+      </div>
+      <div id="progressDots" class="progress-dots" aria-label="Scenes"></div>
+    </div>
+    <div id="narration" class="narration"></div>
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Animation</span><span id="stageBadge" class="pill amber">Interactive</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+        <div id="stageCaption" class="stage-caption"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>Code &amp; Notes</span><span class="pill blue">Live</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+    <div id="quizBox" class="quiz"></div>
+  </div>
+  <script src="../lab.js"></script>
+  <script src="../topic-engine.js"></script>
+  <script src="../topics-m0.js"></script>
+  <script src="../topics-m1w1.js"></script>
+  <script src="../topics-m1w2.js"></script>
+  <script src="../topics-m1w3.js"></script>
+  <script src="../topics-m1w3z-car.js"></script>
+  <script src="../topics-m1w3zz-oop2.js"></script>
+  <script src="../topics-m1w4.js"></script>
+  <script src="../topics-m2.js"></script>
+  <script src="../topics-m3.js"></script>
+  <script src="../topics-m4.js"></script>
+  <script src="../topics-m5.js"></script>
+  <script src="../topics-m6.js"></script>
+  <script src="../analogies.js"></script>
+  <script>
+    (function() {
+      var slug = '24-3-throw-throws-custom';
+      var hid = 'h184';
+      var found = (window.TOPICS || []).find(function(x){ return x.slug === slug; });
+      if (found && hid) found.hid = hid;
+      renderTopicPage(slug);
+    })();
+  </script>
+</body>
+</html>

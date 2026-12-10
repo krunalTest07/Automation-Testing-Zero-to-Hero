@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Locator Magnifying Glass Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+  <style>
+    .mock-page { background: #fff; border-radius: 12px; padding: 14px; border: 2.5px solid var(--border); }
+    .mock-page h2 { margin: 0 0 8px; font-size: 17px; }
+    .mock-page .field { margin-bottom: 8px; }
+    .mock-page label { display: block; font-size: 12px; margin-bottom: 2px; }
+    .mock-page input { width: 100%; }
+    .mock-page button { background: #2563eb; color: #fff; }
+    .matched-el { outline: 3.5px solid #f59e0b !important; box-shadow: 0 0 0 5px rgba(250,204,21,0.45) !important; background: #fef08a !important; color: #0f172a !important; }
+    .dom-tree { font-family: var(--mono); font-size: 12px; line-height: 1.65; background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px; overflow-x: auto; }
+    .dom-node.hit { background: rgba(250,204,21,0.28); color: #fef08a; border-left: 4px solid #facc15; padding-left: 6px; }
+  </style>
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>The Locator Magnifying Glass: How Selenium Finds Elements (CSS &amp; XPath)</h1>
+      <p>Type any CSS selector or XPath—or click a quick chip—and watch the Detective Magnifying Glass spotlight the matching element on both the page and HTML!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group" style="flex:1">
+        <select id="kind"><option value="css">By.cssSelector</option><option value="xpath">By.xpath</option></select>
+        <input id="locIn" type="text" value="#login-button" style="flex:1;min-width:210px">
+        <button id="btnEval" class="primary">🔍 Search Page</button>
+      </div>
+      <div class="input-group">
+        <button class="preset" data-k="css" data-v="#user-name">#user-name</button>
+        <button class="preset" data-k="css" data-v="input[data-test]">input[data-test]</button>
+        <button class="preset" data-k="xpath" data-v="//button[text()='Login']">//button[text()='Login']</button>
+        <button class="preset" data-k="xpath" data-v="//div[contains(text(),'29')]">//div[contains(text(),'29')]</button>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Detective + Rendered Web Page</span><span id="matchBadge" class="pill green">1 match</span></div>
+        <div class="stage-canvas">
+          <div id="cartoonHead"></div>
+          <div class="mock-page" id="sandbox">
+            <h2 data-dom="h2">Swag Labs Mini Page</h2>
+            <div class="field"><label data-dom="lbl1">Username</label><input id="user-name" data-test="username" placeholder="standard_user" readonly data-dom="in1"></div>
+            <div class="field"><label data-dom="lbl2">Password</label><input id="password" type="password" data-test="password" value="secret" readonly data-dom="in2"></div>
+            <button id="login-button" type="button" data-dom="btn">Login</button>
+            <hr style="margin:10px 0;border:none;border-top:2px solid #e2e8f0">
+            <div class="price" data-test="price1" data-dom="p1">Sauce Labs Backpack — $29.99</div>
+            <div class="price" data-test="price2" data-dom="p2">Sauce Labs Bike Light — $9.99</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>HTML Source Code (DOM)</span><span class="pill blue">Inspect Element</span></div>
+        <div style="padding:12px">
+          <div id="domView" class="dom-tree"></div>
+          <div id="seleniumCode" class="code-lines" style="margin-top:10px;border-radius:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const sandbox = document.getElementById('sandbox');
+    const domView = document.getElementById('domView');
+    const narration = document.getElementById('narration');
+    const matchBadge = document.getElementById('matchBadge');
+    const seleniumCode = document.getElementById('seleniumCode');
+    const cartoonHead = document.getElementById('cartoonHead');
+    const kindEl = document.getElementById('kind');
+    const locIn = document.getElementById('locIn');
+
+    const DOM_LINES = [
+      { id: '', txt: '<div class="mock-page">' },
+      { id: 'h2', txt: '  <h2>Swag Labs Mini Page</h2>' },
+      { id: 'lbl1', txt: '  <label>Username</label>' },
+      { id: 'in1', txt: '  <input id="user-name" data-test="username">' },
+      { id: 'lbl2', txt: '  <label>Password</label>' },
+      { id: 'in2', txt: '  <input id="password" type="password" data-test="password">' },
+      { id: 'btn', txt: '  <button id="login-button">Login</button>' },
+      { id: 'p1', txt: '  <div class="price" data-test="price1">Backpack $29.99</div>' },
+      { id: 'p2', txt: '  <div class="price" data-test="price2">Bike Light $9.99</div>' },
+      { id: '', txt: '</div>' }
+    ];
+
+    function evaluate() {
+      sandbox.querySelectorAll('.matched-el').forEach(el => el.classList.remove('matched-el'));
+      const k = kindEl.value, expr = locIn.value.trim();
+      const hits = []; let err = '';
+      try {
+        if (k === 'css') sandbox.querySelectorAll(expr).forEach(el => hits.push(el));
+        else {
+          const res = document.evaluate(expr, sandbox, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+          for (let i = 0; i < res.snapshotLength; i++) {
+            const node = res.snapshotItem(i);
+            if (node.nodeType === 1 && sandbox.contains(node) && node !== sandbox) hits.push(node);
+          }
+        }
+      } catch (e) { err = e.message; }
+
+      hits.forEach(el => el.classList.add('matched-el'));
+      const hitIds = new Set(hits.map(el => el.dataset.dom).filter(Boolean));
+      domView.innerHTML = DOM_LINES.map(d => `<div class="dom-node ${hitIds.has(d.id)?'hit':''}">${LabKit.esc(d.txt)}</div>`).join('');
+
+      const byCall = k === 'css' ? `By.cssSelector("${expr}")` : `By.xpath("${expr}")`;
+      LabKit.renderCode(seleniumCode, [`driver.findElements(${byCall});`, `// Matched ${hits.length} element(s)`], 1, hits.length === 1 ? [1] : [], err ? [1] : []);
+
+      const msg = err ? 'Bad selector syntax!' : (hits.length === 0 ? 'Nothing found! (NoSuchElementException)' : (hits.length === 1 ? 'Found 1 unique target!' : `Found ${hits.length} matching elements!`));
+      cartoonHead.innerHTML = C.svg(`
+        ${C.person(90, 42, 'Locator Bot', hits.length===1?'#16a34a':(hits.length===0||err?'#dc2626':'#d97706'), hits.length===0||err?'sad':'happy', true)}
+        ${C.bubble(175, 18, msg, 430, hits.length===1?'#dcfce7':(hits.length===0||err?'#fee2e2':'#fef3c7'))}
+      `, 125);
+
+      if (err) { matchBadge.textContent = 'Invalid'; matchBadge.className = 'pill red'; narration.innerHTML = `<b>Syntax Error:</b> ${LabKit.esc(err)}`; }
+      else if (hits.length === 0) { matchBadge.textContent = '0 matches'; matchBadge.className = 'pill red'; narration.innerHTML = `<b>0 matches!</b> Calling <code>findElement()</code> would throw <code>NoSuchElementException</code>.`; }
+      else if (hits.length === 1) { matchBadge.textContent = '1 unique match!'; matchBadge.className = 'pill green'; narration.innerHTML = `<b>Bullseye (1 match)!</b> Unique locators never click the wrong element.`; }
+      else { matchBadge.textContent = `${hits.length} matches`; matchBadge.className = 'pill amber'; narration.innerHTML = `<b>${hits.length} matches!</b> <code>findElement()</code> grabs only the FIRST one; <code>findElements()</code> grabs all ${hits.length}.`; }
+    }
+
+    document.getElementById('btnEval').onclick = evaluate;
+    locIn.addEventListener('input', evaluate);
+    kindEl.onchange = evaluate;
+    document.querySelectorAll('.preset').forEach(b => b.onclick = () => { kindEl.value = b.dataset.k; locIn.value = b.dataset.v; evaluate(); });
+    evaluate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL Joins Puzzle-Piece Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>SQL Joins: The Puzzle-Piece Table Matcher (<code>INNER</code>, <code>LEFT</code>, <code>RIGHT</code>)</h1>
+      <p>Switch JOIN types to watch two tables snap matching <code>id = user_id</code> puzzle pieces together—and see why unmatched rows get a red <b>NULL</b> sticker!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>JOIN:</label>
+        <select id="joinType">
+          <option value="INNER">INNER JOIN (Only Matching Pairs)</option>
+          <option value="LEFT">LEFT JOIN (All Users + Matching Orders)</option>
+          <option value="RIGHT">RIGHT JOIN (All Orders + Matching Users)</option>
+        </select>
+        <label><input id="onlyNull" type="checkbox"> Only missing matches (IS NULL)</label>
+        <button id="btnRun" class="primary">🎬 Match Rows</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1300">0.7x</option><option value="950" selected>1x</option><option value="550">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Puzzle Table Matcher</span><span id="resBadge" class="pill green">0 rows</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>Query.sql</span><span class="pill blue">SQL</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const USERS = [{ id: 1, name: 'Asha' }, { id: 2, name: 'Vikram' }, { id: 3, name: 'Neha' }];
+    const ORDERS = [{ id: 101, uid: 1, amt: 499 }, { id: 102, uid: 1, amt: 999 }, { id: 103, uid: 9, amt: 250 }];
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+    const resBadge = document.getElementById('resBadge');
+
+    function buildSteps() {
+      const jt = document.getElementById('joinType').value;
+      const onlyNull = document.getElementById('onlyNull').checked;
+      const lines = ['SELECT u.name, o.id, o.amount', 'FROM users u', `${jt} JOIN orders o ON u.id = o.user_id` + (onlyNull ? '' : ';'), ...(onlyNull ? [jt==='RIGHT'?'WHERE u.id IS NULL;':'WHERE o.id IS NULL;'] : [])];
+
+      const raw = [];
+      if (jt === 'INNER' || jt === 'LEFT') {
+        USERS.forEach(u => {
+          const m = ORDERS.filter(o => o.uid === u.id);
+          if (m.length) m.forEach(o => raw.push({ u, o, match: true }));
+          else if (jt === 'LEFT') raw.push({ u, o: null, match: false });
+        });
+      } else {
+        ORDERS.forEach(o => {
+          const u = USERS.find(x => x.id === o.uid);
+          raw.push({ u: u || null, o, match: !!u });
+        });
+      }
+      const fin = onlyNull ? raw.filter(r => !r.match) : raw;
+
+      const draw = (curU, curO, rows, msg) => {
+        const uBoxes = USERS.map((u, i) => C.box(30, 82 + i*72, 165, 58, `user id=${u.id}`, u.name, curU===u.id?'#fef3c7':'#dbeafe', curU===u.id?'#d97706':'#2563eb', curU===u.id)).join('');
+        const oBoxes = ORDERS.map((o, i) => C.box(245, 82 + i*72, 190, 58, `order #${o.id} (uid=${o.uid})`, `₹${o.amt}`, curO===o.id?'#fef3c7':'#dcfce7', curO===o.id?'#d97706':'#16a34a', curO===o.id)).join('');
+        const rBoxes = rows.map((r, i) => C.box(495, 82 + i*54, 235, 44, `${r.u?r.u.name:'NULL'} + ${r.o?'#'+r.o.id:'NULL'}`, r.o?`₹${r.o.amt}`:'NO ORDER (NULL)', r.match?'#dcfce7':'#fee2e2', r.match?'#16a34a':'#dc2626', i===rows.length-1)).join('');
+        return C.svg(`
+          ${C.bubble(170, 12, msg, 420, '#fef9c3')}
+          ${uBoxes}
+          ${oBoxes}
+          ${C.arrow(445, 175, 488, 175, '=', true, '#2563eb')}
+          ${rBoxes || C.box(495, 130, 235, 65, 'Result Table', 'Scanning...', '#f1f5f9', '#94a3b8')}
+        `, 315);
+      };
+
+      const steps = [{ ln: 2, cnt: 0, text: `Comparing <b>users</b> (left) and <b>orders</b> (right). Notice Vikram &amp; Neha have no orders, and order #103 has orphan <code>uid=9</code>!`, svg: draw(null, null, [], 'Ready to snap matching IDs!') }];
+      const shown = [];
+      raw.forEach(r => {
+        if (!onlyNull || !r.match) shown.push(r);
+        steps.push({
+          ln: 3, cnt: shown.length,
+          text: r.match ? `<b>Snap!</b> <code>user.id=${r.u.id}</code> matches <code>order #${r.o.id}</code>!` : `<b>Missing piece!</b> <code>${jt} JOIN</code> keeps the row and fills the blank side with <b>NULL</b>!`,
+          svg: draw(r.u?r.u.id:null, r.o?r.o.id:null, [...shown], r.match ? `Matched ${r.u.name} with #${r.o.id}!` : `No match -> NULL sticker!`)
+        });
+      });
+      steps.push({ ln: lines.length, ok: [lines.length], cnt: fin.length, con: [`<span class="p">Returned ${fin.length} row(s)</span>`], text: `<b>Done!</b> Returned <b>${fin.length} row(s)</b>.`, svg: draw(null, null, fin, `Finished: ${fin.length} result row(s)!`) });
+      return { lines, steps };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+        resBadge.textContent = `${s.cnt} rows`;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('joinType').onchange = () => start(true);
+    document.getElementById('onlyNull').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

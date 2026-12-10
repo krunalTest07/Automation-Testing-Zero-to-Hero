@@ -1,0 +1,7 @@
+# The PDF is attached to GitHub Releases instead of being committed
+*.pdf
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

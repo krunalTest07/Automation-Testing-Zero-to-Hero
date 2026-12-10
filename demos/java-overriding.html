@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overriding Cartoon: One Remote, Different Cars! · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Overriding: One Universal Remote (<code>WebDriver</code>), Any Browser Car!</h1>
+      <p>Pick which real car is parked on the road (<code>ChromeDriver</code>, <code>FirefoxDriver</code>, or <code>EdgeDriver</code>) and press the button on your universal <code>WebDriver</code> remote—or test the <code>static</code> trap!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Real Car:</label>
+        <select id="impl">
+          <option value="ChromeDriver">new ChromeDriver() (Green Car)</option>
+          <option value="FirefoxDriver">new FirefoxDriver() (Orange Car)</option>
+          <option value="EdgeDriver">new EdgeDriver() (Blue Car)</option>
+        </select>
+        <label>URL:</label>
+        <input id="urlIn" type="text" value="saucedemo.com" maxlength="20" style="width:130px">
+        <label><input id="staticTrap" type="checkbox"> static method trap</label>
+        <button id="btnRun" class="primary">🎬 Press Remote!</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1500">0.7x</option><option value="1100" selected>1x</option><option value="650">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Road &amp; Remote Control</span><span id="dispBadge" class="pill amber">Polymorphism</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>PolymorphismDemo.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const COLORS = { ChromeDriver: '#16a34a', FirefoxDriver: '#ea580c', EdgeDriver: '#2563eb' };
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+    const dispBadge = document.getElementById('dispBadge');
+
+    function buildSteps() {
+      const impl = document.getElementById('impl').value;
+      const url = (document.getElementById('urlIn').value || 'saucedemo.com').replace(/"/g, "'");
+      const trap = document.getElementById('staticTrap').checked;
+      const carColor = COLORS[impl];
+      const tag = impl.replace('Driver', '');
+
+      const draw = (carX, msg, bBg, activeSignal, showStatic) => C.svg(`
+        ${C.bubble(165, 16, msg, 430, bBg || '#fef9c3')}
+        <rect x="0" y="275" width="760" height="55" fill="#475569"/>
+        <line x1="20" y1="302" x2="740" y2="302" stroke="#facc15" stroke-width="4" stroke-dasharray="24 18"/>
+        ${C.person(82, 175, 'You (Tester)', '#3b82f6', showStatic?'sad':'happy', true)}
+        ${C.box(135, 162, 145, 76, 'Remote: WebDriver', showStatic ? 'static whoAmI()' : 'driver.get()', '#e0f2fe', '#2563eb', activeSignal)}
+        ${activeSignal ? C.arrow(288, 200, carX - 70, 225, showStatic?'IGNORED!':'wireless signal!', true, showStatic?'#dc2626':'#16a34a') : ''}
+        ${C.car(carX, 215, impl, carColor, activeSignal)}
+      `, 330);
+
+      if (trap) {
+        const lines = [
+          'class WebDriver {',
+          '  static void whoAmI() { System.out.println("Parent: WebDriver"); }',
+          '}',
+          `class ${impl} extends WebDriver {`,
+          `  static void whoAmI() { System.out.println("Child: ${impl}"); }`,
+          '}',
+          `WebDriver driver = new ${impl}();`,
+          'driver.whoAmI(); // static = NOT overridden!'
+        ];
+        return {
+          lines,
+          steps: [
+            { ln: 7, trap: true, text: `You hold a <code>WebDriver</code> remote pointed at a <b>${impl}</b> car.`, svg: draw(540, `Remote says WebDriver -> Car is ${impl}`, '#fef9c3', false, true) },
+            { ln: 8, trap: true, err: [8], con: ['<span class="e">Parent: WebDriver (Car ignored!)</span>'], text: `<b>TRAP!</b> Because <code>whoAmI()</code> is <code>static</code>, the remote answers for itself (<code>WebDriver</code>) and NEVER asks the car! Only normal (non-static) methods get overridden!`, svg: draw(540, 'static runs on the REMOTE, not the Car!', '#fee2e2', true, true) }
+          ]
+        };
+      }
+
+      const implLine = { ChromeDriver: 5, FirefoxDriver: 8, EdgeDriver: 11 }[impl];
+      const lines = [
+        'interface WebDriver { void get(String url); }',
+        '',
+        'class ChromeDriver implements WebDriver {',
+        '  @Override public void get(String url) {',
+        '    System.out.println("[Chrome] Driving to " + url); }',
+        '}',
+        'class FirefoxDriver implements WebDriver {',
+        '  @Override public void get(String url) {',
+        '    System.out.println("[Firefox] Driving to " + url); }',
+        '}',
+        'class EdgeDriver implements WebDriver {',
+        '  @Override public void get(String url) {',
+        '    System.out.println("[Edge] Driving to " + url); }',
+        '}',
+        `WebDriver driver = new ${impl}();`,
+        `driver.get("${url}");`
+      ];
+      return {
+        lines,
+        steps: [
+          { ln: 15, text: `Your universal remote only knows the <b>WebDriver</b> button <code>get()</code>. Today it is paired with the <b>${impl}</b> car!`, svg: draw(460, `Universal Remote paired with ${impl} car!`, '#dbeafe', false, false) },
+          { ln: 1, text: `<b>Compile Check:</b> Does the <code>WebDriver</code> remote have a <code>get(String)</code> button? <b>YES!</b>`, svg: draw(460, 'Button get() exists on the Remote -> OK!', '#fef9c3', true, false) },
+          { ln: implLine, ok: [implLine], con: [`<span class="p">[${tag}] Driving to ${url}</span>`], text: `<b>VROOM!</b> At runtime, the real <b>${impl}</b> car receives the signal and runs its own <code>@Override get()</code>—driving down the road to <code>${url}</code>!`, svg: draw(630, `VROOM! ${impl} drives to ${url}!`, '#dcfce7', true, false) }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+        dispBadge.textContent = s.trap ? 'Static Trap' : 'Dynamic Dispatch';
+        dispBadge.className = 'pill ' + (s.trap ? 'red' : 'green');
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('impl').onchange = () => start(true);
+    document.getElementById('staticTrap').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

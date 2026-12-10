@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3-Lane Highway: ThreadLocal vs static WebDriver · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Parallel Testing Highway: 1 Shared Lane (<code>static</code>) vs 3 Private Lanes (<code>ThreadLocal</code>)</h1>
+      <p>Send 3 test cars driving at the same time! Watch them crash when sharing one <code>static WebDriver</code> lane vs cruising smoothly in <code>ThreadLocal</code> lanes.</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Highway Mode:</label>
+        <select id="strat">
+          <option value="threadlocal">ThreadLocal&lt;WebDriver&gt; (3 Private Lanes - SAFE!)</option>
+          <option value="static">static WebDriver (1 Shared Lane - CRASH!)</option>
+        </select>
+        <button id="btnRun" class="primary">🎬 Start Race</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="950" selected>1x</option><option value="550">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon 3-Lane Highway</span><span class="pill amber">Parallel Threads</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>DriverFactory.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const safe = document.getElementById('strat').value === 'threadlocal';
+      if (!safe) {
+        return {
+          lines: ['public static WebDriver driver; // ONLY 1 LANE!', 'void init() { driver = new ChromeDriver(); }', 'void quit() { driver.quit(); }'],
+          steps: [
+            { ln: 2, text: `All 3 parallel tests are squeezed onto ONE single <code>static</code> road lane!`, svg: C.svg(`
+              ${C.bubble(165, 12, 'Only 1 lane for 3 cars?! Trouble ahead!', 420, '#fef3c7')}
+              <rect x="20" y="145" width="720" height="70" rx="12" fill="#475569"/>
+              ${C.car(180, 145, 'Test 1', '#2563eb', true)}
+              ${C.car(340, 145, 'Test 2', '#d97706', true)}
+              ${C.car(500, 145, 'Test 3', '#16a34a', true)}
+            `, 280) },
+            { ln: 3, err: [3], con: ['<span class="e">CRASH! Test 3 called quit() on Test 1\'s browser!</span>'], text: `<b>PILE-UP!</b> Test 3 overwrote <code>driver</code> and then called <code>driver.quit()</code>—closing the browser right under Test 1 and Test 2!`, svg: C.svg(`
+              ${C.bubble(165, 12, 'BOOM! Test 3 closed everyone\'s browser!', 420, '#fee2e2')}
+              <rect x="20" y="145" width="720" height="70" rx="12" fill="#991b1b"/>
+              ${C.car(290, 145, 'CRASH!', '#dc2626', true)}
+              ${C.car(360, 145, 'CRASH!', '#ef4444', true)}
+            `, 280) }
+          ]
+        };
+      }
+      const lines = [
+        'private static final ThreadLocal<WebDriver> tl = new ThreadLocal<>();',
+        'public static void init() { tl.set(new ChromeDriver()); }',
+        'public static WebDriver get() { return tl.get(); }',
+        'public static void quit() { tl.get().quit(); tl.remove(); }'
+      ];
+      const lanes = (x1, x2, x3, msg, bg) => C.svg(`
+        ${C.bubble(175, 10, msg, 410, bg)}
+        <rect x="20" y="82" width="720" height="58" rx="10" fill="#475569"/>
+        <rect x="20" y="152" width="720" height="58" rx="10" fill="#475569"/>
+        <rect x="20" y="222" width="720" height="58" rx="10" fill="#475569"/>
+        ${C.car(x1, 75, 'Lane 1: Login', '#2563eb', true)}
+        ${C.car(x2, 145, 'Lane 2: Cart', '#d97706', true)}
+        ${C.car(x3, 215, 'Lane 3: Pay', '#16a34a', true)}
+      `, 300);
+      return {
+        lines,
+        steps: [
+          { ln: 2, text: `<code>ThreadLocal</code> builds 3 private highway lanes—each thread gets its own Chrome car!`, svg: lanes(140, 140, 140, '3 private lanes created!', '#dbeafe') },
+          { ln: 3, text: `All 3 tests click &amp; type at full speed in parallel without ever touching each other's browser!`, svg: lanes(400, 420, 380, 'Cruising in parallel — zero collisions!', '#fef9c3') },
+          { ln: 4, ok: [4], con: ['<span class="p">All 3 parallel tests PASSED 3x faster!</span>'], text: `Each thread closes ONLY its own car and cleans up its lane with <code>tl.remove()</code>!`, svg: lanes(640, 640, 640, 'All 3 finished safely! 3x faster!', '#dcfce7') }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('strat').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

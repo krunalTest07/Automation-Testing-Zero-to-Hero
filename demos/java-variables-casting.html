@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Variables, Casting &amp; Scanner Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Storage Boxes, Decimal Chopper &amp; the <code>Scanner</code> Enter-Ticket Conveyor</h1>
+      <p>Watch how casting chops decimals off boxes, why <code>7 / 10</code> becomes <code>0</code>, and how <code>nextInt()</code> leaves a sneaky <code>\n</code> ticket on the conveyor belt!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Cartoon:</label>
+        <select id="mode">
+          <option value="cast">Box Casting &amp; 7/10 Trap</option>
+          <option value="scanner_bug">Scanner Conveyor Bug (nextInt + nextLine)</option>
+          <option value="scanner_fix">Scanner Conveyor FIXED!</option>
+        </select>
+        <label>Price:</label>
+        <input id="priceIn" type="number" step="0.25" value="99.75" style="width:90px">
+        <label>Name:</label>
+        <input id="nameIn" type="text" value="Asha" maxlength="12" style="width:95px">
+        <button id="btnRun" class="primary">🎬 Play Story</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1500">0.7x</option><option value="1100" selected>1x</option><option value="650">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Stage</span><span class="pill amber">Boxes &amp; Conveyor</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>VariablesDemo.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const mode = document.getElementById('mode').value;
+      const price = parseFloat(document.getElementById('priceIn').value) || 99.75;
+      const trunc = Math.trunc(price);
+      const name = document.getElementById('nameIn').value || 'Asha';
+
+      if (mode === 'cast') {
+        const lines = [
+          `double price = ${price};`,
+          `int whole = (int) price;`,
+          `double bad = 7 / 10 * 100;`,
+          `double good = 7 * 100.0 / 10;`
+        ];
+        return {
+          lines,
+          steps: [
+            { ln: 1, text: `We store <b>${price}</b> inside a big <b>double</b> box (keeps decimals).`,
+              svg: C.svg(`
+                ${C.bubble(40, 20, 'double box holds decimals!', 240, '#dbeafe')}
+                ${C.box(50, 105, 180, 95, 'double price', String(price), '#dbeafe', '#2563eb', true)}
+                ${C.person(610, 130, 'Tester', '#3b82f6', 'happy', true)}
+              `, 300) },
+            { ln: 2, text: `<b>(int) price</b> runs through the Decimal Chopper! It chops <code>.${String(price).split('.')[1]||'00'}</code> off and puts <b>${trunc}</b> into the smaller <code>int</code> box.`,
+              svg: C.svg(`
+                ${C.bubble(240, 20, 'CHOP! Decimals dropped, NOT rounded!', 310, '#fef3c7')}
+                ${C.box(40, 115, 160, 90, 'double price', String(price), '#dbeafe', '#2563eb')}
+                ${C.arrow(210, 160, 325, 160, '(int) chop!', true, '#d97706')}
+                ${C.box(335, 115, 160, 90, 'int whole', String(trunc), '#fef3c7', '#d97706', true)}
+              `, 300) },
+            { ln: 3, text: `<b>TRAP!</b> Two <code>int</code> boxes (<code>7 / 10</code>) give whole-number <b>0</b>! Multiplying by 100 still gives <b>0.0</b>!`,
+              svg: C.svg(`
+                ${C.bubble(180, 18, '7 / 10 = 0 (int math chops 0.7!)', 300, '#fee2e2')}
+                ${C.box(40, 110, 140, 85, 'int 7 / int 10', '= 0 !', '#fee2e2', '#dc2626', true)}
+                ${C.arrow(195, 152, 305, 152, '* 100', true, '#dc2626')}
+                ${C.box(320, 110, 170, 85, 'double bad', '0.0 (BUG!)', '#fee2e2', '#dc2626', true)}
+              `, 300), con: ['<span class="e">bad = 0.0</span>'] },
+            { ln: 4, ok: [4], text: `Multiply by <code>100.0</code> first → becomes decimal <code>700.0 / 10</code> = <b>70.0%</b>!`,
+              svg: C.svg(`
+                ${C.bubble(190, 18, '100.0 turns math into decimal!', 290, '#dcfce7')}
+                ${C.box(40, 110, 180, 85, '7 * 100.0', '= 700.0', '#dcfce7', '#16a34a', true)}
+                ${C.arrow(235, 152, 335, 152, '/ 10', true, '#16a34a')}
+                ${C.box(350, 110, 180, 85, 'double good', '70.0 (PASS!)', '#dcfce7', '#16a34a', true)}
+              `, 300), con: ['<span class="e">bad = 0.0</span>', '<span class="p">good = 70.0</span>'] }
+          ]
+        };
+      }
+
+      const fixed = mode === 'scanner_fix';
+      const lines = fixed ? [
+        'int age = sc.nextInt();',
+        'sc.nextLine(); // throw away \\n ticket!',
+        'String name = sc.nextLine();'
+      ] : [
+        'int age = sc.nextInt();',
+        'String name = sc.nextLine(); // eats \\n!'
+      ];
+
+      function beltSvg(items, grab, msg, mood, boxVal, boxErr) {
+        return C.svg(`
+          ${C.bubble(190, 16, msg, 360, boxErr ? '#fee2e2' : '#fef9c3')}
+          <rect x="40" y="120" width="460" height="58" rx="26" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.8"/>
+          ${items.map((it, i) => `
+            <g opacity="${it.done?0.3:1}">
+              <rect x="${65 + i*130}" y="130" width="105" height="38" rx="8" fill="${it.t==='\\n'?'#fde047':'#fff'}" stroke="#1e293b" stroke-width="2.2"/>
+              <text x="${117 + i*130}" y="154" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">${LabKit.esc(it.t)}</text>
+            </g>`).join('')}
+          ${C.robot(620, 130, 'Scanner Bot', boxErr ? '#fca5a5' : '#60a5fa', true, mood)}
+          ${C.box(50, 225, 220, 75, 'Result Variable', boxVal, boxErr ? '#fee2e2' : '#dcfce7', boxErr ? '#dc2626' : '#16a34a', true)}
+        `, 320);
+      }
+
+      if (!fixed) {
+        return {
+          lines,
+          steps: [
+            { ln: 1, text: `User typed <b>25</b> + Enter (<code>\\n</code>) + <b>${LabKit.esc(name)}</b> onto the keyboard conveyor belt.`,
+              svg: beltSvg([{ t: '25', done: false }, { t: '\\n (Enter)', done: false }, { t: name, done: false }], 0, 'Conveyor belt has 3 items waiting!', 'ok', 'waiting...', false) },
+            { ln: 1, text: `<code>nextInt()</code> grabs ONLY <b>25</b> and leaves the yellow <code>\\n</code> Enter ticket sitting right on the belt!`,
+              svg: beltSvg([{ t: '25', done: true }, { t: '\\n (Enter)', done: false }, { t: name, done: false }], 1, 'I grabbed 25! Left \\n on the belt!', 'ok', 'age = 25', false) },
+            { ln: 2, err: [2], text: `<b>TRAP!</b> <code>nextLine()</code> picks up that leftover <code>\\n</code> ticket, sees nothing before it, and stores an <b>empty ""</b>! "${LabKit.esc(name)}" is ignored!`,
+              svg: beltSvg([{ t: '25', done: true }, { t: '\\n (Enter)', done: true }, { t: name, done: false }], 2, 'Oops! I ate leftover \\n -> name = ""!', 'err', 'name = "" (EMPTY!)', true),
+              con: ['<span class="e">age=25, name=""</span>'] }
+          ]
+        };
+      }
+      return {
+        lines,
+        steps: [
+          { ln: 1, text: `<code>nextInt()</code> grabs <b>25</b>, leaving the yellow <code>\\n</code> ticket on the belt.`,
+            svg: beltSvg([{ t: '25', done: true }, { t: '\\n (Enter)', done: false }, { t: name, done: false }], 1, 'Grabbed 25! \\n is still there...', 'ok', 'age = 25', false) },
+          { ln: 2, text: `Extra <code>sc.nextLine();</code> sweeps the leftover <code>\\n</code> ticket into the trash!`,
+            svg: beltSvg([{ t: '25', done: true }, { t: '\\n (Enter)', done: true }, { t: name, done: false }], 2, 'Swept leftover \\n away!', 'ok', 'belt is clean!', false) },
+          { ln: 3, ok: [3], text: `Now the real <code>nextLine()</code> cleanly grabs <b>"${LabKit.esc(name)}"</b>!`,
+            svg: beltSvg([{ t: '25', done: true }, { t: '\\n (Enter)', done: true }, { t: name, done: true }], 3, `Got "${name}" cleanly!`, 'ok', `name = "${name}"`, false),
+            con: [`<span class="p">age=25, name="${LabKit.esc(name)}"</span>`] }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('mode').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

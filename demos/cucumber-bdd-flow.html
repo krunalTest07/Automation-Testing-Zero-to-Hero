@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cucumber English Translator Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Cucumber BDD: The English-to-Java Translator</h1>
+      <p>Type a user from your <code>Examples</code> table and watch the Translator connect plain-English Gherkin sentences to Java Robot methods &amp; Hooks!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>User:</label><input id="uIn" type="text" value="locked_out_user" maxlength="20" style="width:145px">
+        <label>Expected:</label>
+        <select id="expIn"><option value="error">Error banner</option><option value="products">Products page</option></select>
+        <button id="btnRun" class="primary">🎬 Translate &amp; Run</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon English → Java Translator</span><span class="pill amber">BDD Glue</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>login.feature</span><span class="pill blue">Gherkin</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const u = (document.getElementById('uIn').value || 'locked_out_user').replace(/"/g, "'");
+      const exp = document.getElementById('expIn').value === 'products' ? 'Products page' : 'Error banner';
+      const lines = [
+        'Feature: Login',
+        '  Scenario Outline: Login outcomes',
+        '    Given user is on the login page',
+        '    When user logs in with "<user>"',
+        '    Then user should see "<outcome>"',
+        '    Examples:',
+        `      | ${u} | ${exp} |`
+      ];
+      const draw = (eng, java, msg, ok) => C.svg(`
+        ${C.bubble(175, 14, msg, 410, ok?'#dcfce7':'#fef9c3')}
+        ${C.person(85, 145, 'Business QA', '#8b5cf6', 'happy', true)}
+        ${C.box(155, 110, 210, 95, 'English Gherkin', eng, '#fef3c7', '#d97706', true)}
+        ${C.arrow(375, 158, 455, 158, 'Glue!', true, '#2563eb')}
+        ${C.box(465, 110, 255, 95, 'Java Robot Method', java, ok?'#dcfce7':'#dbeafe', ok?'#16a34a':'#2563eb', true)}
+      `, 285);
+
+      return {
+        lines,
+        steps: [
+          { ln: 2, text: `First, Cucumber's <code>@Before</code> Hook opens a fresh browser before Step 1.`, svg: draw('Scenario starts...', '@Before setUp()', '@Before Hook opens browser!', false) },
+          { ln: 3, con: ['Given -> openLogin()'], text: `Translator matches <code>Given user is on the login page</code> to Java <code>openLogin()</code>.`, svg: draw('Given on login page', '@Given openLogin()', 'Matched @Given step!', false) },
+          { ln: 4, con: ['Given ✓', `When -> doLogin("${u}")`], text: `Translator grabs <code>"${u}"</code> from the Examples row and passes it into <code>doLogin(user)</code>!`, svg: draw(`When logs in "${u}"`, `@When doLogin("${u}")`, `Injected "${u}" into Java!`, false) },
+          { ln: 5, ok: [5], con: ['Given ✓', 'When ✓', `<span class="p">Then -> verify("${exp}") PASS!</span>`], text: `<code>@Then</code> verifies <code>"${exp}"</code>, then <code>@After</code> closes Chrome cleanly!`, svg: draw(`Then see "${exp}"`, `@Then verify("${exp}")`, 'PASSED & @After closed browser!', true) }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('expIn').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

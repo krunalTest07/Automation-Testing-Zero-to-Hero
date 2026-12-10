@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Call Stack &amp; Pass-by-Value Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Call Stack Plates &amp; The Value Photocopier (Pass-by-Value)</h1>
+      <p>Enter <code>x</code> and <code>bonus</code> to watch Java photocopy a number onto a new plate on the Call Stack—leaving <code>main</code>'s original box untouched!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>x:</label><input id="xIn" type="number" value="10" style="width:80px">
+        <label>bonus:</label><input id="bIn" type="number" value="5" style="width:80px">
+        <button id="btnRun" class="primary">🎬 Play Story</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Stack of Plates</span><span class="pill amber">Push &amp; Pop</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>CallStackDemo.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const x = parseInt(document.getElementById('xIn').value, 10) || 10;
+      const b = parseInt(document.getElementById('bIn').value, 10) || 5;
+      const sum = x + b;
+      const lines = [
+        'static int addBonus(int num, int bonus) {',
+        '    num = num + bonus;',
+        '    return num;',
+        '}',
+        'public static void main(String[] args) {',
+        `    int x = ${x};`,
+        `    int res = addBonus(x, ${b});`,
+        '    System.out.println("x=" + x + ", res=" + res);',
+        '}'
+      ];
+      return {
+        lines,
+        steps: [
+          { ln: 6, plates: [{ name: 'main() plate', val: `x = ${x}`, fill: '#dbeafe', stroke: '#2563eb' }], msg: `main() starts with x = ${x}!`, text: `<code>main()</code> puts its plate on the table holding <code>x = ${x}</code>.` },
+          { ln: 7, plates: [{ name: 'addBonus() plate (COPY!)', val: `num = ${x}, bonus = ${b}`, fill: '#fef3c7', stroke: '#d97706' }, { name: 'main() plate (PAUSED)', val: `x = ${x}`, fill: '#f1f5f9', stroke: '#64748b' }], msg: `Photocopied ${x} onto a NEW plate!`, text: `Java photocopies the value <b>${x}</b> onto a brand-new <code>addBonus()</code> plate stacked ON TOP of <code>main()</code>.` },
+          { ln: 2, plates: [{ name: 'addBonus() plate', val: `num = ${sum} (changed!)`, fill: '#fef3c7', stroke: '#d97706' }, { name: 'main() plate (SAFE!)', val: `x = ${x} (unchanged!)`, fill: '#dbeafe', stroke: '#2563eb' }], msg: `Only the TOP copy changed to ${sum}!`, text: `<code>num = num + bonus</code> edits ONLY the top plate to <b>${sum}</b>. Notice <code>main</code>'s <code>x</code> is STILL <b>${x}</b>!` },
+          { ln: 8, ok: [8], plates: [{ name: 'main() plate (RESUMED)', val: `x = ${x}, res = ${sum}`, fill: '#dcfce7', stroke: '#16a34a' }], msg: `Top plate popped! Returned ${sum}!`, con: [`<span class="p">x=${x}, res=${sum}</span>`], text: `<code>addBonus()</code> returns <b>${sum}</b> and its plate is washed away! <code>main()</code> prints <b>x=${x}, res=${sum}</b>.` }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        const stackSvg = s.plates.map((p, i) => {
+          const y = s.plates.length === 1 ? 185 : (i === 0 ? 95 : 195);
+          return C.box(160, y, 360, 82, p.name, p.val, p.fill, p.stroke, i === 0);
+        }).join('');
+        stageCanvas.innerHTML = C.svg(`
+          ${C.bubble(170, 18, s.msg, 340, '#fef9c3')}
+          ${stackSvg}
+          ${C.person(610, 145, 'Photocopier', '#8b5cf6', 'happy', true)}
+          <rect x="110" y="295" width="460" height="14" rx="7" fill="#475569"/>
+        `, 325);
+      }
+    });
+
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

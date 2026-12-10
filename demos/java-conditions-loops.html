@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loops &amp; Digit-Peeler Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Loops: The Cartoon Digit-Peeler Machine (<code>while</code> + <code>% 10</code> + <code>/ 10</code>)</h1>
+      <p>Enter any number (e.g. <code>482</code>) and watch the cartoon machine peel off the last digit with <code>% 10</code>, drop it into the <code>sum</code> bucket, and shrink <code>num</code> with <code>/ 10</code>.</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label for="numIn">Number:</label>
+        <input id="numIn" type="number" min="1" max="99999" value="482" style="width:105px">
+        <button id="btnRun" class="primary">🎬 Trace Loop</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="950" selected>1x</option><option value="550">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Digit-Peeler Machine</span><span class="pill amber">Round by Round</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>SumDigits.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      let n = Math.max(1, Math.min(99999, parseInt(document.getElementById('numIn').value, 10) || 482));
+      const lines = [
+        `int num = ${n}, sum = 0;`,
+        'while (num > 0) {',
+        '    int digit = num % 10;   // peel last digit',
+        '    sum += digit;           // drop in bucket',
+        '    num /= 10;              // shrink num',
+        '}',
+        'System.out.println("Sum = " + sum);'
+      ];
+      const steps = [];
+      let sum = 0, round = 0;
+      steps.push({ ln: 1, n, digit: '?', sum, round: 0, msg: `Starting with num = ${n}!`, light: 'amber', con: [], text: `We load <b>num = ${n}</b> into the machine and start with an empty <b>sum = 0</b> bucket.` });
+      while (n > 0) {
+        round++;
+        const d = n % 10;
+        const nextN = Math.trunc(n / 10);
+        steps.push({ ln: 2, n, digit: '?', sum, round, msg: `num (${n}) > 0 is TRUE! Go!`, light: 'green', con: [], text: `Round ${round}: Traffic light checks <code>${n} &gt; 0</code> → <b>GREEN (true)</b>, enter loop!` });
+        steps.push({ ln: 3, n, digit: d, sum, round, msg: `Peeled last digit: ${d}!`, light: 'green', con: [], text: `<code>${n} % 10</code> peels off the last digit <b>${d}</b>!` });
+        sum += d;
+        steps.push({ ln: 4, n, digit: d, sum, round, msg: `Bucket sum is now ${sum}!`, light: 'green', con: [], text: `Drop <b>${d}</b> into the <code>sum</code> bucket → <b>sum = ${sum}</b>.` });
+        n = nextN;
+        steps.push({ ln: 5, n, digit: d, sum, round, msg: `Shrank num to ${n}!`, light: n>0?'green':'red', con: [], text: `<code>num /= 10</code> chops off the last digit → <b>num = ${n}</b>.` });
+      }
+      steps.push({ ln: 7, n: 0, digit: '—', sum, round, ok: [7], msg: `num = 0! RED light -> DONE!`, light: 'red', con: [`<span class="p">Sum = ${sum}</span>`], text: `<code>0 &gt; 0</code> is <b>RED (false)</b>, so the loop stops! Final bucket total: <b>Sum = ${sum}</b>.` });
+      return { lines, steps };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = C.svg(`
+          ${C.bubble(200, 16, s.msg, 340, s.light==='red'?'#fee2e2':'#fef9c3')}
+          ${C.trafficLight(70, 115, s.light)}
+          ${C.box(130, 105, 165, 95, 'num Box', String(s.n), '#dbeafe', '#2563eb', true)}
+          ${C.arrow(305, 152, 405, 152, '% 10', s.digit !== '?', '#d97706')}
+          ${C.box(415, 105, 115, 95, 'digit', String(s.digit), '#fef3c7', '#d97706', s.digit !== '?')}
+          ${C.arrow(540, 152, 595, 152, '+=', true, '#16a34a')}
+          ${C.box(605, 95, 125, 115, 'sum Bucket', String(s.sum), '#dcfce7', '#16a34a', true)}
+          <text x="380" y="275" text-anchor="middle" font-size="13" font-weight="800" fill="#475569">Round: ${s.round} · while (num &gt; 0) repeats until num hits 0</text>
+        `, 300);
+      }
+    });
+
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

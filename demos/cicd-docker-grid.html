@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CI/CD Factory &amp; Docker Shipping Containers · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>CI/CD Factory &amp; Docker Shipping Containers (Selenium Grid)</h1>
+      <p>Push code and watch the CI Factory automatically spin up Docker Shipping Containers (Hub + Chrome &amp; Firefox robots) and archive the HTML report!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Build Result:</label>
+        <select id="outcome">
+          <option value="pass">Green Build (All Tests Pass!)</option>
+          <option value="fail">Red Build (Bug Found + Screenshot Saved!)</option>
+        </select>
+        <button id="btnRun" class="primary">🎬 Push to CI</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon CI/CD &amp; Docker Yard</span><span class="pill amber">Automation Factory</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>ci.yml + docker-compose.yml</span><span class="pill blue">YAML</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const fail = document.getElementById('outcome').value === 'fail';
+      const lines = ['on: [push]', 'steps:', '  - actions/checkout@v4', '  - docker compose up -d', '  - mvn test -Dgrid=true', '  - upload-artifact (Report)'];
+      const draw = (st, grid, msg, bad) => C.svg(`
+        ${C.bubble(175, 12, msg, 410, bad?'#fee2e2':'#fef9c3')}
+        ${C.person(75, 115, 'Dev Push', '#3b82f6', 'happy', st===0)}
+        ${C.arrow(125, 140, 195, 140, 'CI', st>=1, '#2563eb')}
+        ${C.box(205, 85, 175, 105, 'Docker Grid Hub', grid?':4444 READY':'Sleeping', grid?'#dbeafe':'#f1f5f9', '#2563eb', st===1)}
+        ${C.arrow(385, 120, 445, 95, '', grid, '#16a34a')}
+        ${C.arrow(385, 155, 445, 175, '', grid, bad?'#dc2626':'#16a34a')}
+        ${C.box(450, 62, 165, 62, 'Docker Chrome', grid?(bad?'1 FAIL!':'12 PASS'):'Off', bad?'#fee2e2':(grid?'#dcfce7':'#f1f5f9'), bad?'#dc2626':'#16a34a', st===2)}
+        ${C.box(450, 140, 165, 62, 'Docker Firefox', grid?'12 PASS':'Off', grid?'#dcfce7':'#f1f5f9', '#16a34a', st===2)}
+        ${C.box(235, 225, 310, 66, 'Artifact Warehouse', st===3?(bad?'ExtentReport + Failure PNG!':'Green ExtentReport.html!'):'Waiting...', st===3?(bad?'#fef3c7':'#dcfce7'):'#f1f5f9', st===3?'#16a34a':'#64748b', st===3)}
+      `, 310);
+
+      return {
+        lines,
+        steps: [
+          { ln: 1, text: `You push code to GitHub → CI Runner wakes up automatically!`, svg: draw(0, false, 'Push detected! Waking CI Runner!', false) },
+          { ln: 4, con: ['Starting Docker Hub + Chrome + Firefox containers...'], text: `<code>docker compose up -d</code> drops 3 isolated shipping containers onto the yard: Hub + Chrome + Firefox!`, svg: draw(1, true, 'Docker containers launched!', false) },
+          { ln: 5, err: fail?[5]:[], ok: fail?[]:[5], con: [fail?'<span class="e">Chrome: 1 test FAILED!</span>':'<span class="p">Chrome & Firefox: ALL PASS!</span>'], text: fail ? `Maven sends tests to Docker Hub; Chrome catches a real UI bug and snaps a PNG screenshot!` : `Maven sends tests to Docker Hub, running Chrome &amp; Firefox simultaneously!`, svg: draw(2, true, fail?'Bug caught on Chrome container!':'All tests green on Chrome & Firefox!', fail) },
+          { ln: 6, ok: fail?[]:[6], con: ['Uploaded ExtentReport.html artifact!'], text: `CI saves <code>ExtentReport.html</code> (and any failure PNGs) into the Artifact Warehouse for your team!`, svg: draw(3, true, 'Report & screenshots archived!', fail) }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('outcome').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

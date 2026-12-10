@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blueprint Factory, Heap Houses &amp; static Sign · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Classes (Blueprints) vs Objects (Houses) &amp; the Shared <code>static</code> Billboard</h1>
+      <p>Enter two TestCase names and watch the <b>Class Blueprint</b> stamp out separate Heap Houses—each with its own <code>status</code>—while updating ONE shared <code>static</code> street billboard!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>House 1:</label><input id="t1" type="text" value="Valid Login" maxlength="16" style="width:125px">
+        <label>House 2:</label><input id="t2" type="text" value="Checkout" maxlength="16" style="width:125px">
+        <button id="btnRun" class="primary">🎬 Build Houses</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Blueprint Neighborhood</span><span class="pill amber">Class vs Object</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>TestCase.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const t1 = (document.getElementById('t1').value || 'Valid Login').replace(/"/g, "'");
+      const t2 = (document.getElementById('t2').value || 'Checkout').replace(/"/g, "'");
+      const lines = [
+        'class TestCase {',
+        '    static int total = 0; // ONE billboard!',
+        '    String title, status = "NOT RUN";',
+        '    TestCase(String title) {',
+        '        this.title = title;',
+        '        total++;',
+        '    }',
+        '    void pass() { this.status = "PASS"; }',
+        '}',
+        `TestCase tc1 = new TestCase("${t1}");`,
+        `TestCase tc2 = new TestCase("${t2}");`,
+        'tc1.pass();'
+      ];
+      const draw = (cnt, h1, h2, msg) => C.svg(`
+        ${C.bubble(200, 14, msg, 360, '#fef9c3')}
+        ${C.box(35, 85, 195, 110, 'BLUEPRINT: TestCase', 'title, status, pass()', '#f1f5f9', '#475569')}
+        ${C.box(35, 215, 195, 85, 'SHARED static Sign', `total = ${cnt}`, '#fef3c7', '#d97706', true)}
+        ${h1 ? C.arrow(235, 130, 315, 130, 'new', true, '#2563eb') + C.box(325, 85, 190, 135, `House 1 (tc1)`, `${t1} | ${h1}`, h1==='PASS'?'#dcfce7':'#dbeafe', h1==='PASS'?'#16a34a':'#2563eb', true) : ''}
+        ${h2 ? C.box(535, 85, 190, 135, `House 2 (tc2)`, `${t2} | ${h2}`, '#dbeafe', '#2563eb', true) : ''}
+      `, 320);
+
+      return {
+        lines,
+        steps: [
+          { ln: 2, text: `First, Java sets up the <code>TestCase</code> Blueprint and ONE shared <b>static billboard</b> (<code>total = 0</code>).`, svg: draw(0, null, null, 'Blueprint ready! No houses built yet.') },
+          { ln: 10, text: `<code>new TestCase("${t1}")</code> builds <b>House 1</b> on the Heap and bumps the shared billboard to <b>1</b>.`, svg: draw(1, 'NOT RUN', null, `Built House 1! Billboard = 1`) },
+          { ln: 11, text: `<code>new TestCase("${t2}")</code> builds a completely separate <b>House 2</b> and bumps the shared billboard to <b>2</b>!`, svg: draw(2, 'NOT RUN', 'NOT RUN', `Built House 2! Billboard = 2`) },
+          { ln: 12, ok: [12], con: [`<span class="p">tc1: PASS | tc2: NOT RUN | total: 2</span>`], text: `<code>tc1.pass()</code> paints ONLY House 1 green (<code>PASS</code>)! House 2 stays <code>NOT RUN</code> because each object has its own fields.`, svg: draw(2, 'PASS', 'NOT RUN', `Painted House 1 green! House 2 untouched!`) }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

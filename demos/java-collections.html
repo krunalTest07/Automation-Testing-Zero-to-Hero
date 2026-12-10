@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collections Cartoon: Train, Bouncer &amp; Mailboxes · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1><code>ArrayList</code> (Numbered Train) vs <code>HashSet</code> (VIP Bouncer) vs <code>HashMap</code> (Mailboxes)</h1>
+      <p>Type any comma-separated words (with duplicates!) and watch how the Train lets everyone board, the Bouncer blocks repeats, and Mailboxes tally counts!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Items:</label><input id="itemsIn" type="text" value="chrome, firefox, chrome, edge, chrome" style="width:270px">
+        <button id="btnRun" class="primary">🎬 Run Boarding</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1300">0.7x</option><option value="900" selected>1x</option><option value="500">1.8x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon World: Train, Bouncer &amp; Mailboxes</span><span class="pill amber">List / Set / Map</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>CollectionsDemo.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const words = (document.getElementById('itemsIn').value || 'chrome, firefox, chrome').split(',').map(s => s.trim()).filter(Boolean).slice(0, 6);
+      const lines = [
+        'List<String> train = new ArrayList<>();',
+        'Set<String> vip = new LinkedHashSet<>();',
+        'Map<String, Integer> boxes = new LinkedHashMap<>();',
+        'for (String w : inputs) {',
+        '    train.add(w);                      // everyone boards',
+        '    boolean ok = vip.add(w);           // bouncer blocks dup!',
+        '    boxes.put(w, boxes.getOrDefault(w, 0) + 1);',
+        '}'
+      ];
+      const steps = [];
+      const list = [], set = [], map = new Map();
+      steps.push({ ln: 1, list: [], set: [], map: [], msg: 'Train, VIP Room & Mailboxes are empty!', dup: false, cur: '', text: 'Three different cartoon helpers are ready for your items.' });
+      words.forEach(w => {
+        list.push(w);
+        const dup = set.includes(w);
+        if (!dup) set.push(w);
+        map.set(w, (map.get(w) || 0) + 1);
+        steps.push({
+          ln: dup ? 6 : 5,
+          list: [...list], set: [...set], map: [...map.entries()], dup, cur: w,
+          msg: dup ? `Bouncer to "${w}": Already inside! Blocked from Set!` : `All 3 welcomed "${w}"!`,
+          con: [`"${w}" -> train size=${list.length}, set size=${set.length}, map[${w}]=${map.get(w)}`],
+          text: dup
+            ? `<b>"${w}" arrived again!</b> Train adds car #${list.length - 1}, VIP Bouncer yells <b>"NO DUPLICATES!"</b> (returns <code>false</code>), and Mailbox <b>${w}</b> updates count to <b>${map.get(w)}</b>.`
+            : `<b>"${w}" arrived!</b> Boarded Train car #${list.length - 1}, entered VIP Set room, and got Mailbox <b>${w} = 1</b>.`
+        });
+      });
+      return { lines, steps };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        const cars = s.list.map((v, i) => C.box(35 + i*112, 80, 102, 54, `Car [${i}]`, v, '#dbeafe', '#2563eb', i===s.list.length-1)).join('');
+        const vips = s.set.map((v, i) => C.box(140 + i*115, 168, 105, 54, 'VIP Seat', v, '#dcfce7', '#16a34a', v===s.cur && !s.dup)).join('');
+        const boxes = s.map.map(([k, cnt], i) => C.box(35 + i*135, 276, 125, 60, `Mailbox: ${k}`, `count = ${cnt}`, '#fef3c7', '#d97706', k===s.cur)).join('');
+        stageCanvas.innerHTML = C.svg(`
+          ${C.bubble(180, 10, s.msg, 410, s.dup ? '#fee2e2' : '#fef9c3')}
+          <text x="35" y="72" font-size="11.5" font-weight="800" fill="#1e40af">1. ArrayList Train (keeps duplicates &amp; indexes):</text>
+          ${cars || '<text x="35" y="108" font-size="12" fill="#64748b">(empty track)</text>'}
+          ${C.person(75, 152, 'VIP Bouncer', s.dup?'#dc2626':'#16a34a', s.dup?'sad':'happy', s.dup)}
+          <text x="140" y="160" font-size="11.5" font-weight="800" fill="#166534">2. HashSet VIP Room (unique only!):</text>
+          ${vips}
+          <text x="35" y="266" font-size="11.5" font-weight="800" fill="#92400e">3. HashMap Mailboxes (Key → Value count):</text>
+          ${boxes}
+        `, 350);
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

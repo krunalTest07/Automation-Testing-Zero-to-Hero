@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abstract Template &amp; Enum Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Abstract Blueprint Template (<code>BaseTest</code>) &amp; Safe <code>enum</code> Selector</h1>
+      <p>Pick an <code>Environment</code> dial (<code>QA</code>, <code>STAGING</code>, <code>PROD</code>) so no typos can happen, and watch the Template Machine call your custom test step!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Environment Dial:</label>
+        <select id="envSel">
+          <option value="QA">Environment.QA (15s)</option>
+          <option value="STAGING">Environment.STAGING (10s)</option>
+          <option value="PROD">Environment.PROD (8s)</option>
+        </select>
+        <button id="btnRun" class="primary">🎬 Run Template</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Template Machine</span><span class="pill amber">Abstract + Enum</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>BaseTest.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const ENVS = { QA: { url: 'qa.saucedemo.com', t: 15 }, STAGING: { url: 'staging.saucedemo.com', t: 10 }, PROD: { url: 'saucedemo.com', t: 8 } };
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const k = document.getElementById('envSel').value;
+      const e = ENVS[k];
+      const lines = [
+        'enum Environment { QA(...), STAGING(...), PROD(...); }',
+        'abstract class BaseTest {',
+        '    void setUp(Environment e) { /* open browser */ }',
+        '    abstract void runTest();  // empty slot!',
+        '    void tearDown() { /* quit browser */ }',
+        '}',
+        'class CheckoutTest extends BaseTest {',
+        '    @Override void runTest() { /* test pay */ }',
+        '}',
+        `BaseTest t = new CheckoutTest();`,
+        `t.setUp(Environment.${k}); t.runTest(); t.tearDown();`
+      ];
+      const draw = (step, msg) => C.svg(`
+        ${C.bubble(185, 16, msg, 390, '#fef9c3')}
+        ${C.box(40, 95, 165, 85, `Enum Dial: ${k}`, `${e.url} (${e.t}s)`, '#fef3c7', '#d97706', step===0)}
+        ${C.box(245, 95, 145, 95, '1. setUp()', 'BaseTest (ready)', step===1?'#fef3c7':'#dcfce7', step===1?'#d97706':'#16a34a', step===1)}
+        ${C.arrow(395, 142, 430, 142, '', true, '#2563eb')}
+        ${C.box(435, 95, 150, 95, '2. runTest()', step>=2?'CheckoutTest!':'Empty Slot!', step===2?'#fef3c7':(step>2?'#dcfce7':'#e0f2fe'), '#2563eb', step===2)}
+        ${C.arrow(590, 142, 625, 142, '', true, '#16a34a')}
+        ${C.box(630, 95, 105, 95, '3. quit', 'BaseTest', step===3?'#dcfce7':'#f1f5f9', step===3?'#16a34a':'#64748b', step===3)}
+        ${C.robot(380, 225, 'Test Runner Bot', '#60a5fa', true, 'ok')}
+      `, 325);
+      return {
+        lines,
+        steps: [
+          { ln: 1, text: `The <code>Environment.${k}</code> dial locks in <code>${e.url}</code> and <code>${e.t}s</code> timeout—impossible to misspell!`, svg: draw(0, `Dial locked to ${k}: ${e.url}`) },
+          { ln: 3, con: [`Open ${e.url}`], text: `Step 1: <code>BaseTest.setUp()</code> runs the shared browser opener.`, svg: draw(1, 'Step 1: BaseTest opens browser!') },
+          { ln: 8, ok: [8], con: [`Open ${e.url}`, '<span class="p">CheckoutTest PASS!</span>'], text: `Step 2: The empty <code>abstract runTest()</code> slot is filled by <b>CheckoutTest</b>!`, svg: draw(2, 'Step 2: CheckoutTest fills the slot!') },
+          { ln: 5, ok: [5], con: [`Open ${e.url}`, '<span class="p">CheckoutTest PASS!</span>', 'Quit browser'], text: `Step 3: <code>BaseTest.tearDown()</code> cleans up automatically!`, svg: draw(3, 'Step 3: Shared tearDown() closes browser!') }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('envSel').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

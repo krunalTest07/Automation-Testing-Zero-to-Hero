@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playwright 5-Light Traffic Inspector Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Playwright's 5-Light Traffic Inspector (Auto-Wait &amp; <code>await</code>)</h1>
+      <p>Watch Playwright's Traffic Inspector check 5 green lights automatically before clicking—and see why forgetting <code>await</code> makes the car jump the red light!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Mode:</label>
+        <select id="mode">
+          <option value="ok">With await (Wait for all 5 Green Lights!)</option>
+          <option value="noawait">Forgot await (Car Jumped the Red Light!)</option>
+        </select>
+        <button id="btnRun" class="primary">🎬 Run Check</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon 5-Light Inspector</span><span class="pill amber">Auto-Wait</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>checkout.spec.ts</span><span class="pill blue">Playwright</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const noawait = document.getElementById('mode').value === 'noawait';
+      const names = ['Attached', 'Visible', 'Stable', 'No Overlay', 'Enabled'];
+      const draw = (lights, msg, bg, mood) => C.svg(`
+        ${C.bubble(185, 14, msg, 400, bg)}
+        ${C.robot(85, 145, 'PW Inspector', mood==='err'?'#fca5a5':'#4ade80', true, mood)}
+        ${names.map((n, i) => C.box(165 + i*115, 110, 105, 88, n, lights[i]?'GREEN ✓':'WAIT...', lights[i]?'#dcfce7':'#fee2e2', lights[i]?'#16a34a':'#dc2626', lights[i])).join('')}
+        ${C.trafficLight(690, 215, lights.every(Boolean)?'green':'red')}
+      `, 315);
+
+      if (noawait) {
+        return {
+          lines: ['await page.goto("/checkout");', 'page.getByRole("button",{name:"Pay"}).click(); // NO await!', 'await expect(page.getByText("Confirmed")).toBeVisible();'],
+          steps: [
+            { ln: 2, err: [2], text: `<b>Forgot <code>await</code>!</b> JavaScript rushes straight to line 3 before <code>.click()</code> even finishes!`, svg: draw([0,0,0,0,0], 'Skipped await! Jumped the red light!', '#fee2e2', 'err') },
+            { ln: 3, err: [3], con: ['<span class="e">Assertion failed: "Confirmed" not visible!</span>'], text: `<code>expect(...)</code> checks for "Confirmed" before the click ever happened! Always write <code>await</code>.`, svg: draw([0,0,0,0,0], 'CRASH! Check ran before click!', '#fee2e2', 'err') }
+          ]
+        };
+      }
+      return {
+        lines: ['await page.goto("/checkout");', 'await page.getByRole("button",{name:"Pay"}).click();', 'await expect(page.getByText("Confirmed")).toBeVisible();'],
+        steps: [
+          { ln: 2, text: `Button is sliding in: <b>Attached ✓</b> and <b>Visible ✓</b>, waiting for animation to stop moving (<b>Stable</b>)!`, svg: draw([1,1,0,0,0], 'Waiting for button to stop animating...', '#fef9c3', 'ok') },
+          { ln: 2, ok: [2], con: ['5/5 lights GREEN -> Clicked Pay!'], text: `All <b>5 green lights</b> passed automatically—no <code>WebDriverWait</code> boilerplate needed!`, svg: draw([1,1,1,1,1], 'All 5 lights GREEN! Clicking Pay!', '#dcfce7', 'ok') },
+          { ln: 3, ok: [3], con: ['5/5 lights GREEN -> Clicked Pay!', '<span class="p">1 passed (trace.zip saved)</span>'], text: `<code>await expect(...).toBeVisible()</code> also auto-retries until Confirmed appears!`, svg: draw([1,1,1,1,1], 'Confirmed visible! Test PASSED!', '#dcfce7', 'ok') }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('mode').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

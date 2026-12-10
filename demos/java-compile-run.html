@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compile, Bytecode &amp; JVM Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>How Java Works: Chef (<code>.java</code>) → Translator (<code>javac</code>) → Robot (<code>JVM</code>)</h1>
+      <p>Pick a scenario and enter your message to watch the cartoon story of how Java turns human code into screen output.</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Scenario:</label>
+        <select id="mode">
+          <option value="valid">Valid Code (Happy Ending!)</option>
+          <option value="compile">Missing ; (Translator Stops!)</option>
+          <option value="runtime">Divide by 0 (Robot Crashes!)</option>
+        </select>
+        <label>Message:</label>
+        <input id="msg" type="text" value="Hello QA!" maxlength="22" style="width:140px">
+        <button id="btnApply" class="primary">🎬 Play Story</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1500">0.7x</option><option value="1100" selected>1x</option><option value="650">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Stage</span><span id="stageBadge" class="pill amber">Scene</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>Hello.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+    const stageBadge = document.getElementById('stageBadge');
+
+    function drawScene(s) {
+      const chefMood = s.failAt === 1 ? 'sad' : 'happy';
+      const roboMood = s.failAt === 3 ? 'err' : 'ok';
+      let extra = '';
+      if (s.stage === 0) extra = C.bubble(40, 26, 'I wrote Hello.java!', 190, '#fef9c3');
+      if (s.stage === 1 && !s.failAt) extra = C.bubble(265, 24, '0 errors! Making .class!', 220, '#dcfce7');
+      if (s.stage === 1 && s.failAt === 1) extra = C.bubble(250, 24, 'STOP! Missing ; on line 3!', 240, '#fee2e2');
+      if (s.stage === 2) extra = C.bubble(490, 24, 'Reading bytecode...', 210, '#dbeafe');
+      if (s.stage === 3 && !s.failAt) extra = C.bubble(490, 24, 'Printed! Exit code 0!', 220, '#dcfce7');
+      if (s.stage === 3 && s.failAt === 3) extra = C.bubble(480, 24, 'BOOM! / by zero crash!', 230, '#fee2e2');
+
+      const card = s.hasClass
+        ? C.box(320, 250, 120, 68, 'Hello.class', 'BYTECODE', '#dbeafe', '#2563eb', true)
+        : C.box(320, 250, 120, 68, 'Hello.class', 'NOT MADE', '#f1f5f9', '#94a3b8', false);
+
+      return C.svg(`
+        ${extra}
+        ${C.person(110, 140, 'You (Hello.java)', '#3b82f6', chefMood, s.stage === 0)}
+        ${C.arrow(155, 165, 295, 165, 'source', s.stage === 1, s.failAt === 1 ? '#dc2626' : '#2563eb')}
+        ${C.box(305, 115, 150, 96, 'javac Compiler', s.failAt === 1 ? 'ERROR!' : 'Grammar OK', s.failAt === 1 ? '#fee2e2' : '#fef3c7', s.failAt === 1 ? '#dc2626' : '#d97706', s.stage === 1)}
+        ${C.arrow(465, 165, 585, 165, 'bytecode', s.stage >= 2 && !s.failAt, s.failAt === 3 ? '#dc2626' : '#16a34a')}
+        ${C.robot(645, 145, 'JVM Robot', s.failAt === 3 ? '#fca5a5' : '#60a5fa', s.stage >= 2, roboMood)}
+        ${card}
+      `, 340);
+    }
+
+    function buildSteps() {
+      const mode = document.getElementById('mode').value;
+      const msg = (document.getElementById('msg').value || 'Hello QA!').replace(/"/g, "'");
+      if (mode === 'compile') {
+        const lines = ['public class Hello {', '  public static void main(String[] args) {', `    System.out.println("${msg}")`, '  }', '}'];
+        return {
+          lines,
+          steps: [
+            { ln: 1, stage: 0, hasClass: false, con: ['$ javac Hello.java'], text: 'You hand your recipe <b>Hello.java</b> to the strict <code>javac</code> Compiler.' },
+            { ln: 3, stage: 1, failAt: 1, hasClass: false, err: [3], con: ['<span class="e">Hello.java:3: error: \';\' expected</span>'], text: '<b>Compiler says STOP!</b> You forgot a semicolon <code>;</code>. No <code>Hello.class</code> card is made, so the JVM Robot never wakes up!' }
+          ]
+        };
+      }
+      if (mode === 'runtime') {
+        const lines = ['public class Hello {', '  public static void main(String[] args) {', `    System.out.println("${msg}");`, '    int x = 100 / 0;', '  }', '}'];
+        return {
+          lines,
+          steps: [
+            { ln: 1, stage: 0, hasClass: false, con: [], text: 'You write <b>Hello.java</b>. Even <code>100 / 0</code> has valid grammar (semicolons and types are fine).' },
+            { ln: 2, stage: 1, hasClass: true, con: ['<span class="p">Compiled -> Hello.class ready!</span>'], text: '<code>javac</code> approves grammar and creates the <b>Hello.class</b> bytecode card!' },
+            { ln: 3, stage: 2, hasClass: true, ok: [3], con: [msg], text: 'The <b>JVM Robot</b> runs line 3 and prints your message!' },
+            { ln: 4, stage: 3, failAt: 3, hasClass: true, err: [4], con: [msg, '<span class="e">ArithmeticException: / by zero</span>'], text: '<b>Runtime Crash!</b> When the JVM Robot tries to divide by 0, it explodes with <code>ArithmeticException</code>!' }
+          ]
+        };
+      }
+      const lines = ['public class Hello {', '  public static void main(String[] args) {', `    System.out.println("${msg}");`, '  }', '}'];
+      return {
+        lines,
+        steps: [
+          { ln: 1, stage: 0, hasClass: false, con: [], text: 'You write human-readable Java code in <b>Hello.java</b>.' },
+          { ln: 2, stage: 1, hasClass: true, con: ['<span class="p">javac -> Hello.class created!</span>'], text: '<b>javac Translator</b> checks your grammar and makes a universal <b>Hello.class</b> picture card (runs on Windows, Mac, Linux!).' },
+          { ln: 2, stage: 2, hasClass: true, con: ['$ java Hello'], text: 'The <b>JVM Robot</b> reads the <code>Hello.class</code> card and jumps to <code>main()</code>.' },
+          { ln: 3, stage: 3, hasClass: true, ok: [3], con: [`<span class="p">${LabKit.esc(msg)}</span>`, '<span class="i">Process finished with exit code 0</span>'], text: `<b>Success!</b> JVM Robot prints <b>"${LabKit.esc(msg)}"</b> and finishes cleanly!` }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = drawScene(s);
+        stageBadge.textContent = s.failAt ? 'Error!' : (s.stage === 3 ? 'Complete' : 'Animating');
+        stageBadge.className = 'pill ' + (s.failAt ? 'red' : (s.stage === 3 ? 'green' : 'amber'));
+      }
+    });
+
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnApply').onclick = () => start(true);
+    document.getElementById('mode').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

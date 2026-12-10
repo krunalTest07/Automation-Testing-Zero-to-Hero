@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Delivery Van (Rest Assured) Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>API Testing: The Delivery Van (<code>given() → when() → then()</code>)</h1>
+      <p>Pick a request type, type a guest name, and watch your JSON Delivery Van drive to the Server and bring back a <b>200 OK</b>, <b>403 Forbidden</b>, or <b>404 Not Found</b> receipt!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Request:</label>
+        <select id="reqType">
+          <option value="post">POST /booking (200 OK)</option>
+          <option value="get">GET /booking/1 (200 OK)</option>
+          <option value="put_noauth">PUT /booking/1 NO token (403!)</option>
+          <option value="get_404">GET /booking/999999 (404!)</option>
+        </select>
+        <label>Name:</label><input id="fname" type="text" value="Asha" maxlength="14" style="width:105px">
+        <button id="btnRun" class="primary">🎬 Send Van</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Client ↔ Server Road</span><span id="statusBadge" class="pill amber">Ready</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>BookingApiTest.java</span><span class="pill blue">Rest Assured</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+    const statusBadge = document.getElementById('statusBadge');
+
+    function draw(vanX, msg, bg, parcel, srvFail) {
+      return C.svg(`
+        ${C.bubble(175, 14, msg, 410, bg)}
+        <rect x="0" y="255" width="760" height="50" fill="#475569"/>
+        ${C.person(80, 145, 'Test Code', '#3b82f6', srvFail?'sad':'happy', vanX<250)}
+        ${C.car(vanX, 198, parcel, srvFail?'#dc2626':'#2563eb', true)}
+        ${C.server(665, 165, 'API Server', srvFail?'#fca5a5':'#818cf8', vanX>450)}
+      `, 315);
+    }
+
+    function buildSteps() {
+      const t = document.getElementById('reqType').value;
+      const fn = (document.getElementById('fname').value || 'Asha').replace(/"/g, "'");
+      if (t === 'put_noauth') {
+        const lines = ['given().contentType(JSON) // NO token!', '.when().put("/booking/1")', '.then().statusCode(200);'];
+        return {
+          lines,
+          steps: [
+            { ln: 1, badge: 'Packing', text: `<code>given()</code> loads the Delivery Van—but forgot the VIP Auth Badge (token)!`, svg: draw(210, 'Van leaving WITHOUT Auth Badge!', '#fef3c7', 'PUT (no token)', false) },
+            { ln: 2, badge: 'Sending', text: `<code>when()</code> drives the van up to the Server gate.`, svg: draw(500, 'Knocking on API Server door...', '#fef3c7', 'PUT /booking/1', false) },
+            { ln: 3, badge: '403 Forbidden', fail: true, err: [3], con: ['<span class="e">Expected 200 but got 403 Forbidden!</span>'], text: `<b>Guard says 403 Forbidden!</b> No valid token = no editing allowed!`, svg: draw(260, 'REJECTED 403! Missing token!', '#fee2e2', '403 Forbidden', true) }
+          ]
+        };
+      }
+      if (t === 'get_404') {
+        const lines = ['given().when().get("/booking/999999")', '.then().statusCode(404);'];
+        return {
+          lines,
+          steps: [
+            { ln: 1, badge: 'Sending', text: `Van asks Server for booking <code>#999999</code>.`, svg: draw(480, 'Looking for booking #999999...', '#dbeafe', 'GET /999999', false) },
+            { ln: 2, badge: '404 Not Found', ok: [2], con: ['<span class="p">Negative test PASSED: got 404!</span>'], text: `Server checks its shelves and returns <b>404 Not Found</b>—our negative test passes!`, svg: draw(240, '404 Not Found (Expected!)', '#dcfce7', '404 OK!', false) }
+          ]
+        };
+      }
+      const isPost = t === 'post';
+      const lines = isPost
+        ? ['given().contentType(JSON)', `  .body("{\\"firstname\\":\\"${fn}\\"}")`, '.when().post("/booking")', '.then().statusCode(200)', `  .body("booking.firstname", equalTo("${fn}"));`]
+        : ['given().accept(JSON)', '.when().get("/booking/1")', '.then().statusCode(200);'];
+      return {
+        lines,
+        steps: [
+          { ln: 1, badge: 'Packing', text: `<code>given()</code> packs headers &amp; JSON parcel into the van.`, svg: draw(200, `Packing JSON parcel for "${fn}"!`, '#dbeafe', isPost?`POST ${fn}`:'GET /1', false) },
+          { ln: 3, badge: 'Network', text: `<code>when()</code> drives to the API Server.`, svg: draw(505, 'Delivering request to Server!', '#fef9c3', isPost?'POST':'GET', false) },
+          { ln: 4, badge: '200 OK', ok: [4, lines.length], con: [`<span class="p">200 OK · Verified "${fn}"!</span>`], text: `<code>then()</code> checks the receipt: <b>200 OK</b> and JSON matches!`, svg: draw(220, '200 OK! Receipt verified!', '#dcfce7', '200 OK ✓', false) }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+        statusBadge.textContent = s.badge;
+        statusBadge.className = 'pill ' + (s.fail ? 'red' : (s.ok ? 'green' : 'amber'));
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('reqType').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

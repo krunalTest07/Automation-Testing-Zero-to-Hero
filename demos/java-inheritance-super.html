@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inheritance &amp; Two-Floor House Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Inheritance: Building a Two-Floor House (<code>BasePage</code> + <code>LoginPage</code>)</h1>
+      <p>You can't build a 2nd floor floating in mid-air! Watch why <code>super(...)</code> always builds the <b>Ground Floor (<code>BasePage</code>)</b> first before <code>LoginPage</code> runs.</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Page:</label><input id="pTitle" type="text" value="Swag Login" maxlength="16" style="width:125px">
+        <label>User:</label><input id="uName" type="text" value="asha_qa" maxlength="16" style="width:125px">
+        <button id="btnRun" class="primary">🎬 Build House</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Two-Floor House</span><span class="pill amber">super() First</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>LoginPage extends BasePage</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const p = (document.getElementById('pTitle').value || 'Swag Login').replace(/"/g, "'");
+      const u = (document.getElementById('uName').value || 'asha_qa').replace(/"/g, "'");
+      const lines = [
+        'class BasePage {',
+        '    String pageName;',
+        '    BasePage(String p) { pageName = p; }',
+        '    void snap() { System.out.println("Snap " + pageName); }',
+        '}',
+        'class LoginPage extends BasePage {',
+        '    LoginPage(String p) { super(p); }',
+        '    void login(String u) { System.out.println("Login " + u); }',
+        '}',
+        `LoginPage lp = new LoginPage("${p}");`,
+        `lp.login("${u}");`,
+        'lp.snap(); // inherited from BasePage!'
+      ];
+      const draw = (gDone, f2Done, msg, activeFloor) => C.svg(`
+        ${C.bubble(190, 14, msg, 380, '#fef9c3')}
+        <polygon points="180,115 380,68 580,115" fill="${f2Done?'#fed7aa':'#e2e8f0'}" stroke="#1e293b" stroke-width="2.8"/>
+        ${f2Done ? C.box(210, 115, 340, 82, '2nd Floor: LoginPage (Child)', `login("${u}")`, activeFloor===2?'#fef3c7':'#ffedd5', '#ea580c', activeFloor===2) : C.box(210, 115, 340, 82, '2nd Floor: Waiting...', 'Needs Ground Floor first!', '#f1f5f9', '#94a3b8')}
+        ${gDone ? C.box(210, 204, 340, 88, 'Ground Floor: BasePage (Parent)', `pageName="${p}" | snap()`, activeFloor===1?'#dcfce7':'#dbeafe', activeFloor===1?'#16a34a':'#2563eb', activeFloor===1) : C.box(210, 204, 340, 88, 'Ground Floor: Building...', 'super() running...', '#fef3c7', '#d97706', true)}
+        ${C.person(95, 165, 'Builder', '#3b82f6', 'happy', true)}
+      `, 315);
+
+      return {
+        lines,
+        steps: [
+          { ln: 10, text: `<code>new LoginPage("${p}")</code> wants to build a 2-floor house—so <code>super("${p}")</code> immediately calls the Ground Floor builder first!`, svg: draw(false, false, 'Building Ground Floor (BasePage) first!', 1) },
+          { ln: 3, text: `<b>Ground Floor Complete!</b> <code>BasePage</code> sets <code>pageName = "${p}"</code> and gives us <code>snap()</code>.`, svg: draw(true, false, 'Ground Floor ready! Now 2nd floor!', 1) },
+          { ln: 7, text: `<b>2nd Floor Complete!</b> <code>LoginPage</code> sits cleanly on top of <code>BasePage</code>, inheriting everything downstairs!`, svg: draw(true, true, 'Full 2-floor object built!', 2) },
+          { ln: 11, ok: [11], con: [`<span class="p">Login ${u}</span>`], text: `<code>lp.login("${u}")</code> uses the upstairs method in <code>LoginPage</code>.`, svg: draw(true, true, `Running upstairs: login("${u}")!`, 2) },
+          { ln: 12, ok: [12], con: [`<span class="p">Login ${u}</span>`, `<span class="p">Snap ${p}</span>`], text: `<code>lp.snap()</code> isn't upstairs, so Java walks downstairs to <code>BasePage</code> and runs the inherited <code>snap()</code>!`, svg: draw(true, true, `Walked downstairs -> inherited snap()!`, 1) }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

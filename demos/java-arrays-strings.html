@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>String Pool Locker vs Heap Island · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>String Pool VIP Locker vs Heap Island (<code>==</code> vs <code>equals()</code>)</h1>
+      <p>Type any word and watch why <code>a == b</code> points to the same shared String Pool Locker, while <code>new String()</code> builds a separate house on Heap Island!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>Word:</label><input id="wordIn" type="text" value="Swag Labs" maxlength="18" style="width:150px">
+        <button id="btnRun" class="primary">🎬 Play Story</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon Memory Map</span><span class="pill amber">Pool vs Heap</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>StringDemo.java</span><span class="pill blue">Code</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const w = (document.getElementById('wordIn').value || 'Swag Labs').replace(/"/g, "'");
+      const lines = [
+        `String a = "${w}";`,
+        `String b = "${w}";`,
+        `String c = new String("${w}");`,
+        'System.out.println(a == b);       // same box?',
+        'System.out.println(a == c);       // same box?',
+        'System.out.println(a.equals(c));  // same text?'
+      ];
+      const scene = (s) => C.svg(`
+        ${C.bubble(160, 14, s.msg, 420, s.bBg || '#fef9c3')}
+        ${C.box(40, 88, 120, 56, 'Ref a', '@Pool#1', '#dbeafe', '#2563eb', s.hl==='a')}
+        ${s.hasB ? C.box(40, 160, 120, 56, 'Ref b', '@Pool#1', '#dcfce7', '#16a34a', s.hl==='b') : ''}
+        ${s.hasC ? C.box(40, 232, 120, 56, 'Ref c', '@Heap#9', '#fef3c7', '#d97706', s.hl==='c') : ''}
+        ${C.box(360, 88, 330, 105, 'VIP String Pool Locker (@Pool#1)', `"${w}"`, '#dbeafe', '#2563eb', true)}
+        ${s.hasC ? C.box(360, 215, 330, 85, 'Heap Island (@Heap#9)', `new String("${w}")`, '#fef3c7', '#d97706', true) : ''}
+        ${C.arrow(165, 116, 352, 130, 'points', true, '#2563eb')}
+        ${s.hasB ? C.arrow(165, 188, 352, 152, 'SAME locker!', true, '#16a34a') : ''}
+        ${s.hasC ? C.arrow(165, 260, 352, 258, 'separate!', true, '#d97706') : ''}
+      `, 320);
+
+      return {
+        lines,
+        steps: [
+          { ln: 1, text: `Literal <code>"${w}"</code> goes into the shared <b>VIP String Pool Locker (@Pool#1)</b>, and <code>a</code> points to it.`, svg: scene({ hasB: false, hasC: false, hl: 'a', msg: `Created "${w}" in VIP String Pool!` }) },
+          { ln: 2, text: `Java checks the Pool: <code>"${w}"</code> is ALREADY there! So <code>b</code> shares the exact same locker <code>@Pool#1</code>!`, svg: scene({ hasB: true, hasC: false, hl: 'b', msg: 'b reuses the SAME Pool Locker!' }) },
+          { ln: 3, text: `<code>new String(...)</code> builds a brand-new house on <b>Heap Island (@Heap#9)</b> even though the letters match.`, svg: scene({ hasB: true, hasC: true, hl: 'c', msg: 'new String() forced a separate Heap house!' }) },
+          { ln: 4, ok: [4], con: ['<span class="p">true</span>'], text: `<code>a == b</code> checks: do both arrows point to the same address? <b>Yes (@Pool#1 == @Pool#1) -> true!</b>`, svg: scene({ hasB: true, hasC: true, msg: 'a == b is TRUE (same locker!)', bBg: '#dcfce7' }) },
+          { ln: 5, err: [5], con: ['<span class="p">true</span>', '<span class="e">false</span>'], text: `<b>TRAP!</b> <code>a == c</code> checks addresses: <code>@Pool#1 != @Heap#9</code> → <b>false!</b>`, svg: scene({ hasB: true, hasC: true, msg: 'a == c is FALSE (different houses!)', bBg: '#fee2e2' }) },
+          { ln: 6, ok: [6], con: ['<span class="p">true</span>', '<span class="e">false</span>', '<span class="p">true</span>'], text: `<code>a.equals(c)</code> opens both boxes and compares letter by letter → <b>true!</b> Always compare Strings with <code>.equals()</code>!`, svg: scene({ hasB: true, hasC: true, msg: 'a.equals(c) is TRUE (same letters!)', bBg: '#dcfce7' }) }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>

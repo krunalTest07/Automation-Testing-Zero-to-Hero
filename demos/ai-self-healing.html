@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Detective Robot (Self-Healing) Cartoon · Book v3</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+  <div id="topbar" class="topbar"></div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>AI Detective Robot: Self-Healing Locators &amp; the <code>0.70</code> Safety Gate</h1>
+      <p>Test what happens when a developer renames <code>#login-btn</code> vs deletes the button completely—and watch the AI Detective enforce its safety threshold!</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="input-group">
+        <label>UI Change:</label>
+        <select id="chg">
+          <option value="renamed">Button id renamed (#login-btn -> #signin-cta)</option>
+          <option value="removed">Button DELETED from page (Safety gate MUST fail!)</option>
+        </select>
+        <button id="btnRun" class="primary">🎬 Run Detective</button>
+      </div>
+      <div class="play-group">
+        <span id="stepMeta" class="step-meta">Scene 1 / 1</span>
+        <button id="btnPrev">⏮ Prev</button>
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnNext">⏭ Next</button>
+        <button id="btnReset">↺ Reset</button>
+        <select id="speedSel"><option value="1400">0.7x</option><option value="1000" selected>1x</option><option value="600">1.7x</option></select>
+      </div>
+    </div>
+
+    <div id="narration" class="narration"></div>
+
+    <div class="stage-layout">
+      <div class="card">
+        <div class="card-head"><span>Cartoon AI Detective &amp; Clues</span><span class="pill amber">Threshold ≥ 0.70</span></div>
+        <div id="stageCanvas" class="stage-canvas"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>SelfHealing.java</span><span class="pill blue">Healenium / AI</span></div>
+        <div id="codeBox" class="code-lines"></div>
+        <div id="consoleBox" class="console"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lab.js"></script>
+  <script>
+    const C = LabKit.C;
+    const codeBox = document.getElementById('codeBox');
+    const consoleBox = document.getElementById('consoleBox');
+    const narration = document.getElementById('narration');
+    const stageCanvas = document.getElementById('stageCanvas');
+
+    function buildSteps() {
+      const removed = document.getElementById('chg').value === 'removed';
+      const lines = [
+        '// Clues saved: text="Sign in", data-test="auth"',
+        'try {',
+        '    return driver.findElement(By.id("login-btn"));',
+        '} catch (NoSuchElementException e) {',
+        '    return aiHealer.bestMatch(clues, 0.70);',
+        '}'
+      ];
+      const draw = (c1, s1, c2, s2, msg, bg, mood) => C.svg(`
+        ${C.bubble(180, 14, msg, 410, bg)}
+        ${C.robot(95, 145, 'AI Detective', mood==='err'?'#fca5a5':'#a78bfa', true, mood)}
+        ${C.box(205, 95, 240, 88, c1, `Match Score: ${s1}`, s1>=0.7?'#dcfce7':'#fee2e2', s1>=0.7?'#16a34a':'#dc2626', true)}
+        ${C.box(470, 95, 240, 88, c2, `Match Score: ${s2}`, '#fee2e2', '#dc2626', false)}
+        <text x="455" y="245" text-anchor="middle" font-size="13" font-weight="800" fill="#334155">Safety Rule: Only heal if score ≥ 0.70 (else FAIL loudly!)</text>
+      `, 285);
+
+      if (removed) {
+        return {
+          lines,
+          steps: [
+            { ln: 3, text: `Primary locator <code>#login-btn</code> misses because the button was removed!`, svg: draw('<a> Forgot Password', 0.21, '<input> Email', 0.14, '#login-btn missing! Calling Detective...', '#fef3c7', 'ok') },
+            { ln: 5, err: [5], con: ['<span class="e">Max score 0.21 < 0.70 -> Refused! Real bug reported!</span>'], text: `<b>Safety Gate Triggered!</b> Best score is only <code>0.21</code> (&lt; <code>0.70</code>), so AI refuses to guess and fails loudly!`, svg: draw('<a> Forgot Password', 0.21, '<input> Email', 0.14, '0.21 < 0.70 -> REFUSE! Real bug!', '#fee2e2', 'err') }
+          ]
+        };
+      }
+      return {
+        lines,
+        steps: [
+          { ln: 3, text: `Developer renamed <code>id</code> to <code>#signin-cta</code>, so primary locator fails.`, svg: draw('Scanning DOM...', 0.00, 'Scanning...', 0.00, '#login-btn renamed! Detective scanning clues...', '#fef3c7', 'ok') },
+          { ln: 5, ok: [5], con: ['<span class="p">Healed to #signin-cta (score 0.88 >= 0.70)</span>'], text: `Detective matches <code>text="Sign in"</code> + <code>data-test="auth"</code> → <b>0.88 ≥ 0.70</b>! Heals cleanly AND warns QA to update Git!`, svg: draw('<button #signin-cta>', 0.88, '<button> Cancel', 0.32, '0.88 >= 0.70! Found #signin-cta!', '#dcfce7', 'ok') }
+        ]
+      };
+    }
+
+    let curLines = [];
+    const player = new LabKit.StepPlayer({
+      onRender(s) {
+        LabKit.renderCode(codeBox, curLines, s.ln, s.ok, s.err);
+        narration.innerHTML = s.text;
+        consoleBox.innerHTML = (s.con || []).map(l => `<div class="out-line">${l}</div>`).join('');
+        stageCanvas.innerHTML = s.svg;
+      }
+    });
+    function start(auto) { const b = buildSteps(); curLines = b.lines; player.setSteps(b.steps, auto); }
+    document.getElementById('btnRun').onclick = () => start(true);
+    document.getElementById('chg').onchange = () => start(true);
+    start(false);
+  </script>
+</body>
+</html>
