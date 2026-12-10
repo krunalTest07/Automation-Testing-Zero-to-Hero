@@ -175,7 +175,7 @@ def convert(text):
     if PENDING: out.append(PENDING.pop())
     return '\n'.join(out)
 
-COLORS = ['#0e1116', '#0a5cff', '#0a5cff', '#c8241c', '#c8241c', '#00804a', '#805300', '#3b3f46']
+COLORS = ['#0e1116', '#1f4e8c', '#13616f', '#8c2f39', '#5b3a8c', '#1c6342', '#7a4e0b', '#3b3f46']
 
 def opener(text, n):
     if not text.startswith('# '):
